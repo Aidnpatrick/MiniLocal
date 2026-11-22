@@ -12,6 +12,9 @@
 #include <curl/curl.h>
 #include <functional>
 #include <cmath>
+#include <unordered_map>
+#include <limits>
+#include <ctime>
 
 class Node {
     public: 
@@ -42,10 +45,15 @@ std::vector<std::string> trainingDataWordsVector;
 int RUNS = 1000;
 int MOVES = 1000;
 
+// exploration rate
 double epsilon = 1;
 double MIN_EPSILON = 0.1;
-double GAMMA = 0;
-float ALPHA = 0;
+
+// future reward value
+double GAMMA = 0.8;
+
+// how much new info override old
+float ALPHA = 0.1;
 
 double POS_INF = std::numeric_limits<double>::infinity();
 
@@ -60,24 +68,49 @@ int NodeIndex(std::string word) {
     return -1;
 }
 
+Node StringNode(std::string word) {
+    for(int i = 0; i < projectDataBase.size(); i++) {
+        if(projectDataBase[i].word == word) {
+            return projectDataBase[i];
+        }
+    }
+    return Node("");
+}
+
 // finds random word from training data
 std::string RandomWord() {
     return trainingDataWordsVector[rand() % trainingDataWordsVector.size()];
 }
 
-auto NodeKeyValue(Node node, int targetIndex) {
+std::pair<std::string, double> NodeKeyValue(const Node& node, int targetIndex) {
     int index = 0;
     for(auto keyValue : node.words_value) {
         if(index == targetIndex) {
             return keyValue;
         }
+        index++;
     }
+    return std::pair<std::string, double>{"", 0.0};
+}
+
+std::tuple<std::string, double> MaxWordValue(const Node& node) {
+    std::string biggestWord = "";
+    double value = -POS_INF;
+    for(auto keyValue : node.words_value) {
+        if(keyValue.second > value) {
+            biggestWord = keyValue.first;
+            value = keyValue.second;
+        }
+    }
+    if(value  == -POS_INF) value = 0;
+    return {biggestWord, value};
 }
 
 // vector with states (words) and best options (number)
 
 int main() {
     srand(time(0));
+    std::cout << "yo";
     // std::random_device rd;
     // std::mt19937 gen(rd());
 
@@ -98,6 +131,8 @@ int main() {
 
         // pulling from training data
     std::ifstream trainingData(PROJECT_PATH + "trainingData.txt");
+
+    
     std::string trainingDataLine = "";
     while(std::getline(trainingData, trainingDataLine)) {
 
@@ -114,6 +149,11 @@ int main() {
         // prints line in 
         trainingDataVector.push_back(trainingDataLine);
     }
+
+    if(trainingDataVector.empty() || trainingDataWordsVector.empty()) {
+    std::cout << "Training data is empty!" << std::endl;
+    return 1;
+}
     
     // reading and inserting to projectDataBase =======================
     /*
@@ -158,14 +198,28 @@ int main() {
         int sentenceIndex = 0;
 
         // temp
+        
         std::stringstream cut(sentence);
         std::string temp = "";
 
         while(std::getline(cut, temp, ' ')) {
+            //
+            // if(std::find(projectDataBase.begin(), projectDataBase.end(), ) == projectDataBase.end()) {
+            if(NodeIndex(temp) == -1) {
+                Node tempNode(temp);
+                projectDataBase.push_back(tempNode);
+            }
+            // cuts up the sentence
             partsSentence.push_back(temp);
         }
+        if(partsSentence.empty(
+        )) {
+            continue;
+        }
+        // the curretnword on
+        std::string currentWord = partsSentence[sentenceIndex];
 
-        std::string currentWord = sentence;
+        
 
         for(int i = 0; i < MOVES; i++) {
 
@@ -187,45 +241,100 @@ int main() {
             // epsilon & action
             //
             if(wordptr->words_value.size() > 0) {
-                if(rand() % 10 / 10 < epsilon) {
+                if((double)rand() / RAND_MAX < epsilon) {
                     // use random 
                     // random word
-                    wordptr->words_value[rand() % wordptr->words_value.size()]; 
+                    //wordptr->words_value[rand() % wordptr->words_value.size()]; 
                     potentialWord = NodeKeyValue(*wordptr, rand() % wordptr->words_value.size()).first;
 
                 }
                 else {
                     // highest number
-                    std::string biggestWord = "";
-                    double value = POS_INF;
-                    for(auto keyValue : wordptr->words_value) {
-                        if(keyValue.second > value) {
-                            biggestWord = keyValue.first;
-                            value = keyValue.second;
-                            
-                        }
-                    }
-
-                    potentialWord = biggestWord;
+                    auto [a, b] = MaxWordValue(*wordptr);
+                    potentialWord = a;
                 }
             }
             else {
-                wordptr->words_value[RandomWord()] = 1; 
+                std::string randomWord = RandomWord();
+                wordptr->words_value[randomWord] = 0;
+                potentialWord = randomWord;
+            }
+            
+            double reward = 0;
+
+
+            // if at end
+            if(sentenceIndex + 1 >= partsSentence.size()) {
+                reward = 10;
+            }
+            // if potential word = 
+            else if(potentialWord != partsSentence[sentenceIndex + 1]) {
+                reward -= 0.1;
+            }
+            else if(potentialWord == partsSentence[sentenceIndex + 1]) {
+                reward += 1;
             }
 
-            
-            //
+                        // advances to the next word
 
-            //
-            epsilon = max(MIN_EPSILON, epsilon * 0.99999);
+            Node* nextWordptr = nullptr;
+            if(sentenceIndex +1 < partsSentence.size())
+            nextWordptr = &projectDataBase[NodeIndex(partsSentence[sentenceIndex +1])];
+
+            
+            // nextWordptr = &projectDataBase[NodeIndex(partsSentence[sentenceIndex])];
+            // if(sentenceIndex + 1 >= partsSentence.size() && NodeIndex(partsSentence[sentenceIndex +1]) != -1) {
+            // }
+            
+                
+            // if not at end
+            if(sentenceIndex + 1 < partsSentence.size()) {
+
+
+                auto [bestNextWord, bestNextValue] = MaxWordValue(*nextWordptr);
+                auto [bestWord, bestValue] = MaxWordValue(*wordptr);
+                //double nextValue = projectDataBase[NodeIndex(wordptr->word)].words_value[bestWord];
+                
+                double oldValue = wordptr->words_value[potentialWord];
+    
+                wordptr->words_value[potentialWord] = oldValue + ALPHA * (reward + GAMMA * bestNextValue - oldValue);
+                
+
+            }
+            // if made it
+            else {
+
+                auto [bestWord, bestValue] = MaxWordValue(*wordptr);
+                
+                double oldValue = wordptr->words_value[potentialWord];
+                //double nextValue = projectDataBase[NodeIndex(wordptr->word)].words_value[bestWord];
+                wordptr->words_value[potentialWord] = oldValue + ALPHA * (reward - 0);
+                break;
+            }
+            // // nextNode
+            sentenceIndex++;
+                        currentWord = partsSentence[sentenceIndex];
+
+            // decreases exploration rate
+            epsilon = std::max(MIN_EPSILON, epsilon * 0.999995);
         }
+        std::cout << "finished sentence.";
     }
 
     std::string input;
     std::cout << "Finished";
-    while(true) {
+    while(input != "quit") {
         std::cin >> input;
+        for(Node node : projectDataBase) {
+            // word
+            std::cout << node.word << " ";
+
+            // connected word and value
+            for(auto keyValue : node.words_value) {
+                std::cout << keyValue.first << " " << keyValue.second;
+            }
+            std::cout << std::endl;
+        }
+        if(input == "quit") return 0;
     }
 }
-
-

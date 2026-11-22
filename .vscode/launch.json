@@ -6,6 +6,7 @@
     "configurations": [
         
         {
+   
             "name": "Launch Program",
             "program": "$/main.cpp",
             "request": "launch",

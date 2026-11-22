@@ -11,25 +11,7 @@
 #include <random>
 #include <curl/curl.h>
 #include <functional>
-
-
-// filesystem
-std::string BASE_PATH = "c:/users/aphtw/";
-std::string PROJECT_PATH = "c:/users/aphtw/desktop/testing/";
-
-//database
-std::vector<Node> projectDataBase;
-
-//training data
-std::vector<std::string> trainingDataVector;
-
-//tuning
-int RUNS = 1000;
-int MOVES = 1000;
-
-double EPSILON = 0;
-double GAMMA = 0;
-float ALPHA = 0;
+#include <cmath>
 
 class Node {
     public: 
@@ -41,6 +23,34 @@ class Node {
         }
 };
 
+
+// filesystem
+std::string BASE_PATH = "c:/users/aphtw/";
+std::string PROJECT_PATH = "c:/users/aphtw/desktop/testing/";
+
+//database
+std::vector<Node> projectDataBase;
+
+//training data
+std::vector<std::string> trainingDataVector;
+std::vector<std::string> trainingDataWordsVector;
+
+//training 
+
+
+//tuning
+int RUNS = 1000;
+int MOVES = 1000;
+
+double epsilon = 1;
+double MIN_EPSILON = 0.1;
+double GAMMA = 0;
+float ALPHA = 0;
+
+double POS_INF = std::numeric_limits<double>::infinity();
+
+
+// gets node index based on word
 int NodeIndex(std::string word) {
     for(int i = 0; i < projectDataBase.size(); i++) {
         if(projectDataBase[i].word == word) {
@@ -48,6 +58,20 @@ int NodeIndex(std::string word) {
         }
     }
     return -1;
+}
+
+// finds random word from training data
+std::string RandomWord() {
+    return trainingDataWordsVector[rand() % trainingDataWordsVector.size()];
+}
+
+auto NodeKeyValue(Node node, int targetIndex) {
+    int index = 0;
+    for(auto keyValue : node.words_value) {
+        if(index == targetIndex) {
+            return keyValue;
+        }
+    }
 }
 
 // vector with states (words) and best options (number)
@@ -76,15 +100,28 @@ int main() {
     std::ifstream trainingData(PROJECT_PATH + "trainingData.txt");
     std::string trainingDataLine = "";
     while(std::getline(trainingData, trainingDataLine)) {
+
+        // adds words in
+        std::stringstream ss(trainingDataLine);
+        std::string part = "";
+        while(std::getline(ss, part, ' ')) {
+            //
+            if(std::find(trainingDataWordsVector.begin(), trainingDataWordsVector.end(), part) == trainingDataWordsVector.end()) {
+                trainingDataWordsVector.push_back(part);
+            }
+        } 
+
+        // prints line in 
         trainingDataVector.push_back(trainingDataLine);
     }
     
     // reading and inserting to projectDataBase =======================
-
+    /*
     std::string dataBaseLine;
     std::string part;
 
     int lineIndex = 0;
+
     // splits to each line
     while( std::getline(dataBase, dataBaseLine)) {
 
@@ -110,7 +147,7 @@ int main() {
             insideLineIndex++;
         }
         lineIndex++;
-    }
+    }*/
 
     // training ====================================
 
@@ -146,19 +183,49 @@ int main() {
             }
 
 
+            std::string potentialWord = "";
+            // epsilon & action
+            //
+            if(wordptr->words_value.size() > 0) {
+                if(rand() % 10 / 10 < epsilon) {
+                    // use random 
+                    // random word
+                    wordptr->words_value[rand() % wordptr->words_value.size()]; 
+                    potentialWord = NodeKeyValue(*wordptr, rand() % wordptr->words_value.size()).first;
 
-            // epsilon
+                }
+                else {
+                    // highest number
+                    std::string biggestWord = "";
+                    double value = POS_INF;
+                    for(auto keyValue : wordptr->words_value) {
+                        if(keyValue.second > value) {
+                            biggestWord = keyValue.first;
+                            value = keyValue.second;
+                            
+                        }
+                    }
 
-            if(rand() % 10 / 10 < EPSILON) {
+                    potentialWord = biggestWord;
+                }
             }
             else {
-
+                wordptr->words_value[RandomWord()] = 1; 
             }
 
+            
+            //
+
+            //
+            epsilon = max(MIN_EPSILON, epsilon * 0.99999);
         }
     }
 
-    std::cout << "";
+    std::string input;
+    std::cout << "Finished";
+    while(true) {
+        std::cin >> input;
+    }
 }
 
 

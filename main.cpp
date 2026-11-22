@@ -43,7 +43,7 @@ std::vector<std::string> trainingDataWordsVector;
 
 //tuning
 int RUNS = 1000;
-int MOVES = 1000;
+int MOVES = 1000000;
 
 // exploration rate
 double epsilon = 1;

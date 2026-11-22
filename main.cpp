@@ -42,8 +42,8 @@ std::vector<std::string> trainingDataWordsVector;
 
 
 //tuning
-int RUNS = 1000;
-int MOVES = 1000000;
+int RUNS = 10000;
+int MOVES = 1000;
 
 // exploration rate
 double epsilon = 1;
@@ -106,6 +106,27 @@ std::tuple<std::string, double> MaxWordValue(const Node& node) {
     return {biggestWord, value};
 }
 
+std::string GenerateResponse(std::string input) {
+
+    std::vector<std::string> parts;
+    std::vector<std::string> response;
+
+    //split
+    std::stringstream ss(input);
+    std::string temp = "";
+
+    while(std::getline(ss, temp, ' ')) {
+        parts.push_back(temp);
+    }
+
+    while(true) {
+        
+    }
+
+}
+
+
+
 // vector with states (words) and best options (number)
 
 int main() {
@@ -156,38 +177,38 @@ int main() {
 }
     
     // reading and inserting to projectDataBase =======================
-    /*
-    std::string dataBaseLine;
-    std::string part;
+    
+    // std::string dataBaseLine;
+    // std::string part;
 
-    int lineIndex = 0;
+    // int lineIndex = 0;
 
-    // splits to each line
-    while( std::getline(dataBase, dataBaseLine)) {
+    // // splits to each line
+    // while( std::getline(dataBase, dataBaseLine)) {
 
-        std::cout << dataBaseLine; // outputs whole line
+    //     std::cout << dataBaseLine; // outputs whole line
 
-        std::stringstream cut(dataBaseLine);
-        std::vector<std::string> parts;
-        int insideLineIndex = 0;
-        // cuts to individual nodes
-        while (std::getline(cut, part, ' ')) {
-            // 
-            if(insideLineIndex == 0) {
-                Node newNode(part);
-                // psuhing to the database
-                projectDataBase.push_back(newNode);
-            }
-            else {
-                std::string firstString = part.substr(0, part.find('_'));
-                int secondDouble = std::stod(part.substr(part.find('_') + 1));
-                // database lineIndex 
-                projectDataBase[lineIndex].words_value[firstString] = secondDouble;
-            }
-            insideLineIndex++;
-        }
-        lineIndex++;
-    }*/
+    //     std::stringstream cut(dataBaseLine);
+    //     std::vector<std::string> parts;
+    //     int insideLineIndex = 0;
+    //     // cuts to individual nodes
+    //     while (std::getline(cut, part, ' ')) {
+    //         // 
+    //         if(insideLineIndex == 0) {
+    //             Node newNode(part);
+    //             // psuhing to the database
+    //             projectDataBase.push_back(newNode);
+    //         }
+    //         else {
+    //             std::string firstString = part.substr(0, part.find('_'));
+    //             double secondDouble = std::stod(part.substr(part.find('_') + 1));
+    //             // database lineIndex 
+    //             projectDataBase[lineIndex].words_value[firstString] = secondDouble;
+    //         }
+    //         insideLineIndex++;
+    //     }
+    //     lineIndex++;
+    // }
 
     // training ====================================
 
@@ -281,7 +302,8 @@ int main() {
             if(sentenceIndex +1 < partsSentence.size())
             nextWordptr = &projectDataBase[NodeIndex(partsSentence[sentenceIndex +1])];
 
-            
+            // aidens
+
             // nextWordptr = &projectDataBase[NodeIndex(partsSentence[sentenceIndex])];
             // if(sentenceIndex + 1 >= partsSentence.size() && NodeIndex(partsSentence[sentenceIndex +1]) != -1) {
             // }
@@ -324,17 +346,24 @@ int main() {
     std::string input;
     std::cout << "Finished";
     while(input != "quit") {
+        
         std::cin >> input;
-        for(Node node : projectDataBase) {
-            // word
-            std::cout << node.word << " ";
+        if(input == "output") {
+            for(Node node : projectDataBase) {
+                // word
+                std::cout << node.word << " ";
 
-            // connected word and value
-            for(auto keyValue : node.words_value) {
-                std::cout << keyValue.first << " " << keyValue.second;
+                // connected word and value
+                for(auto keyValue : node.words_value) {
+                    std::cout << keyValue.first << " " << keyValue.second;
+                }
+                std::cout << std::endl;
             }
-            std::cout << std::endl;
         }
-        if(input == "quit") return 0;
+        else if(input == "quit") return 0;
+        else {
+            GenerateResponse();
+        }
+        
     }
 }

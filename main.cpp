@@ -15,6 +15,7 @@
 #include <unordered_map>
 #include <limits>
 #include <ctime>
+#include <string>
 
 class Node {
     public: 
@@ -28,8 +29,10 @@ class Node {
 
 
 // filesystem
-std::string BASE_PATH = "c:/users/aphtw/";
-std::string PROJECT_PATH = "c:/users/aphtw/desktop/testing/";
+// std::string BASE_PATH = "c:/users/aphtw/";
+ std::string BASE_PATH = "/home/aiden/";
+// std::string PROJECT_PATH = "c:/users/aphtw/desktop/testing/";
+std::string PROJECT_PATH = "/home/aiden/Reinforcement-Learning/";
 
 //database
 std::vector<Node> projectDataBase;
@@ -42,8 +45,8 @@ std::vector<std::string> trainingDataWordsVector;
 
 
 //tuning
-int RUNS = 10000;
-int MOVES = 1000;
+int RUNS = 10;
+int MOVES = 10;
 
 // exploration rate
 double epsilon = 1;
@@ -109,18 +112,29 @@ std::tuple<std::string, double> MaxWordValue(const Node& node) {
 std::string GenerateResponse(std::string input) {
 
     std::vector<std::string> parts;
-    std::vector<std::string> response;
+    std::string response;
 
     //split
     std::stringstream ss(input);
     std::string temp = "";
-
     while(std::getline(ss, temp, ' ')) {
         parts.push_back(temp);
     }
 
+    std::string lastWord = parts[parts.size() -1];
+    if(NodeIndex(lastWord) == -1) {
+        return "No Response";
+    }
+    Node currentNode(lastWord);
+    response += currentNode.word;
+    
     while(true) {
-        
+        if(currentNode.words_value.size() == 0) {
+            return response;
+        }
+        auto [bestWord, bestValue] = MaxWordValue(currentNode);
+        currentNode = projectDataBase[NodeIndex(bestWord)];
+        response += " " + currentNode.word;
     }
 
 }
@@ -139,9 +153,12 @@ int main() {
 
     std::filesystem::current_path(BASE_PATH);
 
-    std::ifstream dataBase(PROJECT_PATH + "dataBase.txt");
+    // std::ifstream dataBase_read(PROJECT_PATH + "dataBase.txt");
 
-    if(!dataBase.is_open()) {
+    std::fstream dataBase_read("/home/aiden/MiniLocal/dataBase.txt");
+    // std::ofstream dataBase_write(PROJECT_PATH + "dataBase.txt", std::ios::app);
+
+    if(!dataBase_read.is_open()) {
         std::cout << "no file found, creating new" << std::endl;
         
         std::ofstream newFile(PROJECT_PATH + "dataBase.txt");
@@ -151,22 +168,41 @@ int main() {
     }
 
         // pulling from training data
-    std::ifstream trainingData(PROJECT_PATH + "trainingData.txt");
+    // std::ifstream trainingData(PROJECT_PATH + "trainingData.txt");
+    std::ifstream trainingData("/home/aiden/MiniLocal/trainingData.txt");
 
     
     std::string trainingDataLine = "";
     while(std::getline(trainingData, trainingDataLine)) {
 
         // adds words in
-        std::stringstream ss(trainingDataLine);
-        std::string part = "";
-        while(std::getline(ss, part, ' ')) {
-            //
-            if(std::find(trainingDataWordsVector.begin(), trainingDataWordsVector.end(), part) == trainingDataWordsVector.end()) {
-                trainingDataWordsVector.push_back(part);
-            }
-        } 
+        // std::stringstream ss(trainingDataLine);
+        // std::string part = "";
+        // while(std::getline(ss, part, ' ')) {
+        //     //
+        //     if(std::find(trainingDataWordsVector.begin(), trainingDataWordsVector.end(), part) == trainingDataWordsVector.end()) {
+        //         trainingDataWordsVector.push_back(part);
+        //     }
+        // }
 
+        
+        int index = 0;
+        std::string currentBuild = "";
+        std::string puncuation = ",.:/()_;[]|`~!? ";
+
+        while(index < trainingDataLine.length()) { 
+            if(puncuation.find(trainingDataLine[index]) != std::string::npos) { // contains
+                if(std::find(trainingDataWordsVector.begin(), trainingDataWordsVector.end(), currentBuild) == trainingDataWordsVector.end()) { 
+                    trainingDataWordsVector.push_back(currentBuild);
+                }
+                currentBuild="";
+            }
+            else {
+                currentBuild += trainingDataLine[index];
+            }
+            index++;
+        }
+        
         // prints line in 
         trainingDataVector.push_back(trainingDataLine);
     }
@@ -184,7 +220,7 @@ int main() {
     // int lineIndex = 0;
 
     // // splits to each line
-    // while( std::getline(dataBase, dataBaseLine)) {
+    // while( std::getline(dataBase_read, dataBaseLine)) {
 
     //     std::cout << dataBaseLine; // outputs whole line
 
@@ -193,6 +229,7 @@ int main() {
     //     int insideLineIndex = 0;
     //     // cuts to individual nodes
     //     while (std::getline(cut, part, ' ')) {
+    //         if (part.empty()) continue;
     //         // 
     //         if(insideLineIndex == 0) {
     //             Node newNode(part);
@@ -200,7 +237,12 @@ int main() {
     //             projectDataBase.push_back(newNode);
     //         }
     //         else {
+    //             if(part.find('_') == std::string::npos) {
+    //                 insideLineIndex++;
+    //                  continue;
+    //             }
     //             std::string firstString = part.substr(0, part.find('_'));
+
     //             double secondDouble = std::stod(part.substr(part.find('_') + 1));
     //             // database lineIndex 
     //             projectDataBase[lineIndex].words_value[firstString] = secondDouble;
@@ -345,6 +387,27 @@ int main() {
 
     std::string input;
     std::cout << "Finished";
+
+    // std::ofstream dataBase_write(PROJECT_PATH + "dataBase.txt");
+    std::ofstream dataBase_write("/home/aiden/MiniLocal/dataBase.txt");
+    if(!dataBase_write.is_open()) {
+        std::cout << "Cannot open...";
+        return -1;
+    }
+    
+    // export words==========================
+    for(Node node : projectDataBase) {
+        std::string currentLine = node.word + " ";
+        for(auto keyValue : node.words_value) {
+            currentLine += keyValue.first + "_" + std::to_string(keyValue.second) + " ";
+        }
+        dataBase_write << currentLine + "\n";
+    }
+
+    dataBase_write.close();
+
+    //===================================
+
     while(input != "quit") {
         
         std::cin >> input;
@@ -362,7 +425,7 @@ int main() {
         }
         else if(input == "quit") return 0;
         else {
-            GenerateResponse();
+            std::cout << GenerateResponse(input) << std::endl;
         }
         
     }

@@ -16,6 +16,7 @@
 #include <limits>
 #include <ctime>
 #include <string>
+#include <cctype>
 
 class Node {
     public: 
@@ -45,8 +46,8 @@ std::vector<std::string> trainingDataWordsVector;
 
 
 //tuning
-int RUNS = 10;
-int MOVES = 10;
+int RUNS = 10000;
+int MOVES = 800;
 
 // exploration rate
 double epsilon = 1;
@@ -120,22 +121,35 @@ std::string GenerateResponse(std::string input) {
     while(std::getline(ss, temp, ' ')) {
         parts.push_back(temp);
     }
+    std::string lastWord;    
+    if(parts.size() == 0) {
+        return "No Response";
+    }
+    else {
+        lastWord = parts[parts.size() -1];
+    }
 
-    std::string lastWord = parts[parts.size() -1];
+
     if(NodeIndex(lastWord) == -1) {
         return "No Response";
     }
-    Node currentNode(lastWord);
+
+    Node currentNode = projectDataBase[NodeIndex(lastWord)];
     response += currentNode.word;
     
-    while(true) {
+    for(int i = 0; i < 100; i++) {
         if(currentNode.words_value.size() == 0) {
             return response;
         }
         auto [bestWord, bestValue] = MaxWordValue(currentNode);
+        if(NodeIndex(bestWord) == -1) {
+            return response += " " + bestWord;
+        }
         currentNode = projectDataBase[NodeIndex(bestWord)];
         response += " " + currentNode.word;
     }
+
+    return response;
 
 }
 
@@ -146,16 +160,12 @@ std::string GenerateResponse(std::string input) {
 int main() {
     srand(time(0));
     std::cout << "yo";
-    // std::random_device rd;
-    // std::mt19937 gen(rd());
 
-    // std::uniform_real_distribution<double> dist(0.1, 1.0);
-
-    std::filesystem::current_path(BASE_PATH);
-
+    std::cout << std::filesystem::current_path();
+    BASE_PATH = std::filesystem::current_path().string();
     // std::ifstream dataBase_read(PROJECT_PATH + "dataBase.txt");
-
-    std::fstream dataBase_read("/home/aiden/MiniLocal/dataBase.txt");
+    
+    std::fstream dataBase_read(BASE_PATH + "/dataBase.txt");
     // std::ofstream dataBase_write(PROJECT_PATH + "dataBase.txt", std::ios::app);
 
     if(!dataBase_read.is_open()) {
@@ -169,48 +179,78 @@ int main() {
 
         // pulling from training data
     // std::ifstream trainingData(PROJECT_PATH + "trainingData.txt");
-    std::ifstream trainingData("/home/aiden/MiniLocal/trainingData.txt");
+    
+    // compiling trainingdata to vectors ===============================================
+
+    std::ifstream trainingData(BASE_PATH + "/trainingData.txt");
 
     
     std::string trainingDataLine = "";
     while(std::getline(trainingData, trainingDataLine)) {
 
-        // adds words in
-        // std::stringstream ss(trainingDataLine);
-        // std::string part = "";
-        // while(std::getline(ss, part, ' ')) {
-        //     //
-        //     if(std::find(trainingDataWordsVector.begin(), trainingDataWordsVector.end(), part) == trainingDataWordsVector.end()) {
-        //         trainingDataWordsVector.push_back(part);
-        //     }
-        // }
-
-        
         int index = 0;
         std::string currentBuild = "";
-        std::string puncuation = ",.:/()_;[]|`~!? ";
+        
+        std::string punctuation = "-,.:/()_;[]|`~!?\"'";
+        
 
         while(index < trainingDataLine.length()) { 
-            if(puncuation.find(trainingDataLine[index]) != std::string::npos) { // contains
-                if(std::find(trainingDataWordsVector.begin(), trainingDataWordsVector.end(), currentBuild) == trainingDataWordsVector.end()) { 
-                    trainingDataWordsVector.push_back(currentBuild);
+            char c = trainingDataLine[index];
+
+            if(std::isspace(static_cast<unsigned char>(c))) {
+                if(!currentBuild.empty()) {
+                    std::transform(currentBuild.begin(), currentBuild.end(), currentBuild.begin(), ::tolower);
+                    if(std::find(trainingDataWordsVector.begin(), trainingDataWordsVector.end(), currentBuild) == trainingDataWordsVector.end()) {
+                        trainingDataWordsVector.push_back(currentBuild);
+                    }
                 }
                 currentBuild="";
+            }
+            else if(punctuation.find(trainingDataLine[index]) != std::string::npos) { // contains
+                
+                if(!currentBuild.empty()) {
+                    std::transform(currentBuild.begin(), currentBuild.end(), currentBuild.begin(), ::tolower);
+
+                    if(std::find(trainingDataWordsVector.begin(), trainingDataWordsVector.end(), currentBuild) == trainingDataWordsVector.end()) {
+                        trainingDataWordsVector.push_back(currentBuild);
+                    }
+                }
+                currentBuild="";
+                
+                std::string punctuationToken(1, c);
+                if(std::find(trainingDataWordsVector.begin(), trainingDataWordsVector.end(), punctuationToken) == trainingDataWordsVector.end()) {
+                    trainingDataWordsVector.push_back(punctuationToken);
+                }
             }
             else {
                 currentBuild += trainingDataLine[index];
             }
             index++;
         }
+
+        std::transform(currentBuild.begin(), currentBuild.end(), currentBuild.begin(), ::tolower);
+        if (!currentBuild.empty()) {
+            if (std::find(trainingDataWordsVector.begin(), trainingDataWordsVector.end(), currentBuild) == trainingDataWordsVector.end()) {
+                    trainingDataWordsVector.push_back(currentBuild);
+            }
+        }
         
         // prints line in 
+        std::transform(trainingDataLine.begin(), trainingDataLine.end(), trainingDataLine.begin(), ::tolower);
+
+        // std::erase_if(trainingDataLine, [](unsigned char c) {
+        //     return std::ispunct(c);
+        // });
         trainingDataVector.push_back(trainingDataLine);
     }
 
+
     if(trainingDataVector.empty() || trainingDataWordsVector.empty()) {
-    std::cout << "Training data is empty!" << std::endl;
-    return 1;
-}
+        std::cout << "Training data is empty!" << std::endl;
+        return 1;
+    }
+
+    //=========================================================
     
     // reading and inserting to projectDataBase =======================
     
@@ -265,20 +305,87 @@ int main() {
         std::stringstream cut(sentence);
         std::string temp = "";
 
-        while(std::getline(cut, temp, ' ')) {
-            //
-            // if(std::find(projectDataBase.begin(), projectDataBase.end(), ) == projectDataBase.end()) {
-            if(NodeIndex(temp) == -1) {
-                Node tempNode(temp);
-                projectDataBase.push_back(tempNode);
+                
+        // while(std::getline(cut, temp, ' ')) {
+        //     //
+        //     // if(std::find(projectDataBase.begin(), projectDataBase.end(), ) == projectDataBase.end()) {
+        //     if(NodeIndex(temp) == -1) {
+        //         Node tempNode(temp);
+        //         projectDataBase.push_back(tempNode);
+        //     }
+        //     // cuts up the sentence
+        //     partsSentence.push_back(temp);
+        // }
+        // if(partsSentence.empty(
+        // )) {
+        //     continue;
+        // }
+
+        std::string punctuation = ",.:/()_;[]|`~!?\"'";
+        std::string currentBuild = "";
+        int index = 0;
+
+        while(index < sentence.length()) { 
+            char c = sentence[index];
+
+            if(std::isspace(static_cast<unsigned char>(c))) {
+                if(!currentBuild.empty()) {
+                    std::transform(currentBuild.begin(), currentBuild.end(), currentBuild.begin(), ::tolower);
+                    if(NodeIndex(currentBuild) == -1) {
+                        projectDataBase.push_back(currentBuild);
+                    }
+                    partsSentence.push_back(currentBuild);
+                }
+                currentBuild="";
             }
-            // cuts up the sentence
-            partsSentence.push_back(temp);
+            else if(punctuation.find(sentence[index]) != std::string::npos) { // contains
+                
+                if(!currentBuild.empty()) {
+                    std::transform(currentBuild.begin(), currentBuild.end(), currentBuild.begin(), ::tolower);
+
+                    if(NodeIndex(currentBuild) == -1) {
+                        projectDataBase.push_back(currentBuild);
+                    }
+                    partsSentence.push_back(currentBuild);
+                }
+                currentBuild="";
+                
+                std::string punctuationToken(1, c);
+                if(NodeIndex(punctuationToken) == -1) {
+                    projectDataBase.push_back(Node(punctuationToken));
+                }
+                partsSentence.push_back(punctuationToken);
+            }
+            else {
+                currentBuild += sentence[index];
+            }
+            index++;
         }
-        if(partsSentence.empty(
-        )) {
-            continue;
+
+        if(!currentBuild.empty()) {
+            std::transform(currentBuild.begin(), currentBuild.end(),
+                currentBuild.begin(), [](unsigned char c) {
+                    return std::tolower(c);
+                });
+
+            if(NodeIndex(currentBuild) == -1) {
+                projectDataBase.push_back(Node(currentBuild));
+            }
+
+            partsSentence.push_back(currentBuild);
         }
+
+        if(partsSentence.empty()) continue;
+        // for(std::string part : partsSentence) {
+        //     Node currentstuff = projectDataBase[NodeIndex(part)];
+        //     std::cout << currentstuff.word << " [";
+        //     for(auto as : currentstuff.words_value) {
+        //         std::cout << as.first << " " << as.second << " ";
+        //     }
+        //     std::cout << "] ";
+        // }
+        // std::cout << std::endl;
+
         // the curretnword on
         std::string currentWord = partsSentence[sentenceIndex];
 
@@ -309,7 +416,6 @@ int main() {
                     // random word
                     //wordptr->words_value[rand() % wordptr->words_value.size()]; 
                     potentialWord = NodeKeyValue(*wordptr, rand() % wordptr->words_value.size()).first;
-
                 }
                 else {
                     // highest number
@@ -317,9 +423,19 @@ int main() {
                     potentialWord = a;
                 }
             }
+
             else {
-                std::string randomWord = RandomWord();
+                // cannot be the same word
+                //TODO
+                std::string randomWord;
+                do{randomWord = RandomWord();} while(randomWord== potentialWord);
+
+                if(sentenceIndex + 1 < partsSentence.size()) {
+                    
+                }
+                
                 wordptr->words_value[randomWord] = 0;
+                
                 potentialWord = randomWord;
             }
             
@@ -328,17 +444,19 @@ int main() {
 
             // if at end
             if(sentenceIndex + 1 >= partsSentence.size()) {
-                reward = 10;
+                //reward = 1;
             }
             // if potential word = 
             else if(potentialWord != partsSentence[sentenceIndex + 1]) {
-                reward -= 0.1;
+                reward -= 0.25;
+                //experimental
+                wordptr->words_value[partsSentence[sentenceIndex + 1]] = 0.4;
             }
             else if(potentialWord == partsSentence[sentenceIndex + 1]) {
                 reward += 1;
             }
 
-                        // advances to the next word
+            // advances to the next word
 
             Node* nextWordptr = nullptr;
             if(sentenceIndex +1 < partsSentence.size())
@@ -377,19 +495,19 @@ int main() {
             }
             // // nextNode
             sentenceIndex++;
-                        currentWord = partsSentence[sentenceIndex];
+            currentWord = partsSentence[sentenceIndex];
 
             // decreases exploration rate
-            epsilon = std::max(MIN_EPSILON, epsilon * 0.999995);
+            epsilon = std::max(MIN_EPSILON, epsilon * 0.99998);
+            std::cout << epsilon << std::endl;
         }
-        std::cout << "finished sentence.";
     }
 
     std::string input;
     std::cout << "Finished";
 
     // std::ofstream dataBase_write(PROJECT_PATH + "dataBase.txt");
-    std::ofstream dataBase_write("/home/aiden/MiniLocal/dataBase.txt");
+    std::ofstream dataBase_write(BASE_PATH + "/dataBase.txt");
     if(!dataBase_write.is_open()) {
         std::cout << "Cannot open...";
         return -1;
@@ -409,8 +527,8 @@ int main() {
     //===================================
 
     while(input != "quit") {
-        
-        std::cin >> input;
+        std::getline(std::cin, input);
+
         if(input == "output") {
             for(Node node : projectDataBase) {
                 // word

@@ -46,8 +46,8 @@ std::vector<std::string> trainingDataWordsVector;
 
 
 //tuning
-int RUNS = 10000;
-int MOVES = 800;
+int RUNS = 1000;
+int MOVES = 1200;
 
 // exploration rate
 double epsilon = 1;
@@ -60,6 +60,8 @@ double GAMMA = 0.8;
 float ALPHA = 0.1;
 
 double POS_INF = std::numeric_limits<double>::infinity();
+
+std::string TRAININGDATA_NAME = "trainingDataKitty";  
 
 
 // gets node index based on word
@@ -108,6 +110,14 @@ std::tuple<std::string, double> MaxWordValue(const Node& node) {
     }
     if(value  == -POS_INF) value = 0;
     return {biggestWord, value};
+}
+
+bool ContainsWord(const Node& node, std::string targetWord) {
+    for(auto keyValue : node.words_value) {
+        if(keyValue.first == targetWord)
+            return true;
+    }
+    return false;
 }
 
 std::string GenerateResponse(std::string input) {
@@ -163,10 +173,8 @@ int main() {
 
     std::cout << std::filesystem::current_path();
     BASE_PATH = std::filesystem::current_path().string();
-    // std::ifstream dataBase_read(PROJECT_PATH + "dataBase.txt");
     
     std::fstream dataBase_read(BASE_PATH + "/dataBase.txt");
-    // std::ofstream dataBase_write(PROJECT_PATH + "dataBase.txt", std::ios::app);
 
     if(!dataBase_read.is_open()) {
         std::cout << "no file found, creating new" << std::endl;
@@ -177,12 +185,10 @@ int main() {
         return -1;
     }
 
-        // pulling from training data
-    // std::ifstream trainingData(PROJECT_PATH + "trainingData.txt");
     
     // compiling trainingdata to vectors ===============================================
 
-    std::ifstream trainingData(BASE_PATH + "/trainingData.txt");
+    std::ifstream trainingData(BASE_PATH + "/" + TRAININGDATA_NAME + ".txt");
 
     
     std::string trainingDataLine = "";
@@ -386,7 +392,7 @@ int main() {
         // }
         // std::cout << std::endl;
 
-        // the curretnword on
+        // the curretnword on 
         std::string currentWord = partsSentence[sentenceIndex];
 
         
@@ -416,6 +422,7 @@ int main() {
                     // random word
                     //wordptr->words_value[rand() % wordptr->words_value.size()]; 
                     potentialWord = NodeKeyValue(*wordptr, rand() % wordptr->words_value.size()).first;
+                    
                 }
                 else {
                     // highest number
@@ -428,11 +435,23 @@ int main() {
                 // cannot be the same word
                 //TODO
                 std::string randomWord;
-                do{randomWord = RandomWord();} while(randomWord== potentialWord);
+                do {randomWord = RandomWord();}
+                while(randomWord == potentialWord);
 
-                if(sentenceIndex + 1 < partsSentence.size()) {
-                    
-                }
+                // if(sentenceIndex + 1 < partsSentence.size()) {
+                //     // randomWord's node
+                //     Node randomWordNode("");
+                //     do {
+                //         randomWord = RandomWord();
+                //         int nodeIndex = NodeIndex(randomWord);
+                //         if(nodeIndex == -1) {
+                //             projectDataBase.push_back(Node(randomWord));
+                //         }
+                //         nodeIndex = NodeIndex(randomWord);
+                //         randomWordNode = projectDataBase[nodeIndex];
+                //     }
+                //     while(ContainsWord(randomWordNode, wordptr->word) || randomWord== potentialWord);
+                // }
                 
                 wordptr->words_value[randomWord] = 0;
                 
@@ -450,7 +469,7 @@ int main() {
             else if(potentialWord != partsSentence[sentenceIndex + 1]) {
                 reward -= 0.25;
                 //experimental
-                wordptr->words_value[partsSentence[sentenceIndex + 1]] = 0.4;
+                wordptr->words_value[partsSentence[sentenceIndex + 1]] = 0.25;
             }
             else if(potentialWord == partsSentence[sentenceIndex + 1]) {
                 reward += 1;
@@ -463,17 +482,18 @@ int main() {
             nextWordptr = &projectDataBase[NodeIndex(partsSentence[sentenceIndex +1])];
 
             // aidens
-
-            // nextWordptr = &projectDataBase[NodeIndex(partsSentence[sentenceIndex])];
-            // if(sentenceIndex + 1 >= partsSentence.size() && NodeIndex(partsSentence[sentenceIndex +1]) != -1) {
-            // }
             
                 
             // if not at end
             if(sentenceIndex + 1 < partsSentence.size()) {
 
+                int nextIndex = NodeIndex(potentialWord);
+                double bestNextValue = 0;
 
-                auto [bestNextWord, bestNextValue] = MaxWordValue(*nextWordptr);
+                if(nextIndex != -1) {
+                    auto [bestNextWord, bv] = MaxWordValue(projectDataBase[nextIndex]);
+                    bestNextValue = bv;
+                }
                 auto [bestWord, bestValue] = MaxWordValue(*wordptr);
                 //double nextValue = projectDataBase[NodeIndex(wordptr->word)].words_value[bestWord];
                 
@@ -489,7 +509,6 @@ int main() {
                 auto [bestWord, bestValue] = MaxWordValue(*wordptr);
                 
                 double oldValue = wordptr->words_value[potentialWord];
-                //double nextValue = projectDataBase[NodeIndex(wordptr->word)].words_value[bestWord];
                 wordptr->words_value[potentialWord] = oldValue + ALPHA * (reward - 0);
                 break;
             }
@@ -498,15 +517,14 @@ int main() {
             currentWord = partsSentence[sentenceIndex];
 
             // decreases exploration rate
-            epsilon = std::max(MIN_EPSILON, epsilon * 0.99998);
-            std::cout << epsilon << std::endl;
+            epsilon = std::max(MIN_EPSILON, epsilon * 0.99993);
+            //std::cout << epsilon << std::endl;
         }
     }
 
     std::string input;
     std::cout << "Finished";
 
-    // std::ofstream dataBase_write(PROJECT_PATH + "dataBase.txt");
     std::ofstream dataBase_write(BASE_PATH + "/dataBase.txt");
     if(!dataBase_write.is_open()) {
         std::cout << "Cannot open...";
@@ -525,6 +543,8 @@ int main() {
     dataBase_write.close();
 
     //===================================
+
+    // input output
 
     while(input != "quit") {
         std::getline(std::cin, input);

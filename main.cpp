@@ -199,6 +199,8 @@ int main() {
         
         std::string punctuation = "-,.:/()_;[]|`~!?\"'";
         
+        std::string mainCurrentBuild = "";
+        int counter = 1;
 
         while(index < trainingDataLine.length()) { 
             char c = trainingDataLine[index];
@@ -208,6 +210,15 @@ int main() {
                     std::transform(currentBuild.begin(), currentBuild.end(), currentBuild.begin(), ::tolower);
                     if(std::find(trainingDataWordsVector.begin(), trainingDataWordsVector.end(), currentBuild) == trainingDataWordsVector.end()) {
                         trainingDataWordsVector.push_back(currentBuild);
+
+                        // experimental
+                        // if(counter % 2 == 0) {
+                        //     projectDataBase.push_back(mainCurrentBuild);
+                        //     mainCurrentBuild = "";
+                        // }
+                        // else {
+                        //     mainCurrentBuild += " " + currentBuild;
+                        // }
                     }
                 }
                 currentBuild="";
@@ -304,12 +315,14 @@ int main() {
         std::string sentence = trainingDataVector[rand() % trainingDataVector.size()];
 
         std::vector<std::string> partsSentence;
-        int sentenceIndex = 0;
+        int sentenceIndex = 1;
 
         // temp
         
         std::stringstream cut(sentence);
         std::string temp = "";
+
+        std::vector<std::string> potentialNodes;
 
                 
         // while(std::getline(cut, temp, ' ')) {
@@ -331,6 +344,10 @@ int main() {
         std::string currentBuild = "";
         int index = 0;
 
+        // experimental
+        std::string mainCurrentBuild = "";
+        int counter = 1;
+
         while(index < sentence.length()) { 
             char c = sentence[index];
 
@@ -338,7 +355,7 @@ int main() {
                 if(!currentBuild.empty()) {
                     std::transform(currentBuild.begin(), currentBuild.end(), currentBuild.begin(), ::tolower);
                     if(NodeIndex(currentBuild) == -1) {
-                        projectDataBase.push_back(currentBuild);
+                        //projectDataBase.push_back(Node(currentBuild));
                     }
                     partsSentence.push_back(currentBuild);
                 }
@@ -350,7 +367,7 @@ int main() {
                     std::transform(currentBuild.begin(), currentBuild.end(), currentBuild.begin(), ::tolower);
 
                     if(NodeIndex(currentBuild) == -1) {
-                        projectDataBase.push_back(currentBuild);
+                        //projectDataBase.push_back(Node(currentBuild));
                     }
                     partsSentence.push_back(currentBuild);
                 }
@@ -358,7 +375,7 @@ int main() {
                 
                 std::string punctuationToken(1, c);
                 if(NodeIndex(punctuationToken) == -1) {
-                    projectDataBase.push_back(Node(punctuationToken));
+                    //projectDataBase.push_back(Node(punctuationToken));
                 }
                 partsSentence.push_back(punctuationToken);
             }
@@ -366,8 +383,10 @@ int main() {
                 currentBuild += sentence[index];
             }
             index++;
+            // counter++;
         }
 
+        // the rest
         if(!currentBuild.empty()) {
             std::transform(currentBuild.begin(), currentBuild.end(),
                 currentBuild.begin(), [](unsigned char c) {
@@ -375,13 +394,14 @@ int main() {
                 });
 
             if(NodeIndex(currentBuild) == -1) {
-                projectDataBase.push_back(Node(currentBuild));
+                //projectDataBase.push_back(Node(currentBuild));
             }
 
             partsSentence.push_back(currentBuild);
         }
 
         if(partsSentence.empty()) continue;
+
         // for(std::string part : partsSentence) {
         //     Node currentstuff = projectDataBase[NodeIndex(part)];
         //     std::cout << currentstuff.word << " [";
@@ -392,12 +412,21 @@ int main() {
         // }
         // std::cout << std::endl;
 
+
+        // triagram
+        for(int i = 1; i < partsSentence.size(); i++) {
+            std::string stuff = partsSentence[i-1] + " " + partsSentence[i];
+            if(NodeIndex(stuff) == -1) {
+                projectDataBase.push_back(Node(stuff));
+            }
+        }
+
         // the curretnword on 
-        std::string currentWord = partsSentence[sentenceIndex];
+        std::string currentWord = partsSentence[sentenceIndex - 1] + " " + partsSentence[sentenceIndex];
 
         
 
-        for(int i = 0; i < MOVES; i++) {
+        for(int i = 1; i < partsSentence.size(); i++) {
 
             //word pointer and dummy
             Node* wordptr = nullptr;
@@ -420,7 +449,6 @@ int main() {
                 if((double)rand() / RAND_MAX < epsilon) {
                     // use random 
                     // random word
-                    //wordptr->words_value[rand() % wordptr->words_value.size()]; 
                     potentialWord = NodeKeyValue(*wordptr, rand() % wordptr->words_value.size()).first;
                     
                 }
@@ -430,7 +458,6 @@ int main() {
                     potentialWord = a;
                 }
             }
-
             else {
                 // cannot be the same word
                 //TODO
@@ -438,25 +465,12 @@ int main() {
                 do {randomWord = RandomWord();}
                 while(randomWord == potentialWord);
 
-                // if(sentenceIndex + 1 < partsSentence.size()) {
-                //     // randomWord's node
-                //     Node randomWordNode("");
-                //     do {
-                //         randomWord = RandomWord();
-                //         int nodeIndex = NodeIndex(randomWord);
-                //         if(nodeIndex == -1) {
-                //             projectDataBase.push_back(Node(randomWord));
-                //         }
-                //         nodeIndex = NodeIndex(randomWord);
-                //         randomWordNode = projectDataBase[nodeIndex];
-                //     }
-                //     while(ContainsWord(randomWordNode, wordptr->word) || randomWord== potentialWord);
-                // }
-                
                 wordptr->words_value[randomWord] = 0;
                 
                 potentialWord = randomWord;
             }
+
+            potentialWord = partsSentence[sentenceIndex] + " " + potentialWord;
             
             double reward = 0;
 
@@ -495,7 +509,7 @@ int main() {
                     bestNextValue = bv;
                 }
                 auto [bestWord, bestValue] = MaxWordValue(*wordptr);
-                //double nextValue = projectDataBase[NodeIndex(wordptr->word)].words_value[bestWord];
+
                 
                 double oldValue = wordptr->words_value[potentialWord];
     
@@ -514,7 +528,7 @@ int main() {
             }
             // // nextNode
             sentenceIndex++;
-            currentWord = partsSentence[sentenceIndex];
+            currentWord = partsSentence[sentenceIndex - 1] + " " + partsSentence[sentenceIndex];
 
             // decreases exploration rate
             epsilon = std::max(MIN_EPSILON, epsilon * 0.99993);

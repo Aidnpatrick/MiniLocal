@@ -47,7 +47,7 @@ std::vector<std::string> trainingDataWordsVector;
 
 
 //tuning
-int RUNS = 5000;
+int RUNS =100000;
 //int MOVES = 1200;
 
 // exploration rate
@@ -471,7 +471,6 @@ int main() {
                 wordptr = &projectDataBase[currentWordIndex];
             }
 
-
             std::string potentialWord = "";
             std::string potentialContext = "";
             // epsilon & action
@@ -512,7 +511,7 @@ int main() {
             else if(potentialWord != partsSentence[sentenceIndex + 1]) {
                 reward -= 0.25;
                 //experimental
-                wordptr->words_value[partsSentence[sentenceIndex + 1]] = 0.10;
+                wordptr->words_value[partsSentence[sentenceIndex + 1]] = 0.00;
             }
             else if(potentialWord == partsSentence[sentenceIndex + 1]) {
                 reward += 1;

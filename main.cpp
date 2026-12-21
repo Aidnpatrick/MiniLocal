@@ -18,6 +18,8 @@
 #include <string>
 #include <cctype>
 
+//65530
+
 /*
 Your current system             	                        Trigram neural network
 
@@ -59,7 +61,15 @@ std::vector<Node> nodes;
 
 std::vector<std::string> dataBase_sentences;
 
+
+
 int RUNS = 100;
+
+double ALPHA = 0.001;
+int VECTOR_SIZE = 8;
+int HIDDEN_LAYER_SIZE = 16;
+
+std::vector<std::vector<std::string>> weights;
 
 
 int nodeIndex(int t_num1, int t_num2, int t_targetNum) {
@@ -92,7 +102,10 @@ int main() {
                 if(idLibrary.count(currentWord) == 0) {
                     idLibrary[currentWord] = idLibrary.size();
 
-                    idVectors[idLibrary.size() - 1] = {0,0,0};
+                    idVectors[idLibrary.size() - 1] = {};
+                    for(int i = 0; i < VECTOR_SIZE; i++) {
+                        idVectors[idLibrary.size() - 1].push_back(0);
+                    }
                 }
                 ids.push_back(idLibrary[currentWord]);
                 currentWord = "";
@@ -103,7 +116,11 @@ int main() {
                 // the word
                 if(idLibrary.count(currentWord) == 0) {
                     idLibrary[currentWord] = idLibrary.size();
-                    idVectors[idLibrary.size() - 1] = {0,0,0};
+                    
+                    idVectors[idLibrary.size() - 1] = {};
+                    for(int i = 0; i < VECTOR_SIZE; i++) {
+                        idVectors[idLibrary.size() - 1].push_back(0);
+                    }
                 }
                 ids.push_back(idLibrary[currentWord]);
                 
@@ -124,6 +141,11 @@ int main() {
         if(currentWord != "") {
             if(idLibrary.count(currentWord) == 0) {
                 idLibrary[currentWord] = idLibrary.size();
+                
+                idVectors[idLibrary.size() - 1] = {};
+                    for(int i = 0; i < VECTOR_SIZE; i++) {
+                        idVectors[idLibrary.size() - 1].push_back(0);
+                    }
             }
             ids.push_back(idLibrary[currentWord]);
         }
@@ -156,11 +178,28 @@ int main() {
             idSentence.push_back(idLibrary[temp]); 
         }
         
-        
+        // starting traversal
         for(int i = 0; i < idSentence.size() - 2; i++) {
-            
-            if(idSent) {
+
+            int id_1 = idSentence[i]; // current word
+            int id_2 = idSentence[i+1]; // next word
+            int id_t = idSentence[i+2]; // the target
+
+            std::vector<double> vector_1 = idVectors[id_1];
+            std::vector<double> vector_2 = idVectors[id_2];
+            std::vector<double> vector_t = idVectors[id_t];
+
+            // run through nurual network
+            for(int layer = 0; layer < HIDDEN_LAYER_SIZE; layer++) {
+                for() {
+                    
+                }
             }
+            
+            // cross-entropy
+
+
+            // backpropgation
         }
     }
     

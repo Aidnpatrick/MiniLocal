@@ -189,9 +189,13 @@ int main() {
             std::vector<double> vector_2 = idVectors[id_2];
             std::vector<double> vector_t = idVectors[id_t];
 
+            
+
             // run through nurual network
             for(int layer = 0; layer < HIDDEN_LAYER_SIZE; layer++) {
-                for() {
+                
+
+                for(int weight = 0; weight < VECTOR_SIZE; weight++) {
                     
                 }
             }

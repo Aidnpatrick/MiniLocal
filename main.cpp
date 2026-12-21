@@ -193,8 +193,6 @@ int main() {
 
             // run through nurual network
             for(int layer = 0; layer < HIDDEN_LAYER_SIZE; layer++) {
-                
-
                 for(int weight = 0; weight < VECTOR_SIZE; weight++) {
                     
                 }

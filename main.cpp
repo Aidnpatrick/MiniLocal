@@ -120,12 +120,212 @@ std::vector<double> softmax(std::vector<double> values) {
     return result;
 }
 
-int main() {
-    std::ofstream dataBase_write("dataBase");
+std::string GenerateResponse(std::string input) {
 
-    std::ifstream trainingData_read("trainingDataGTA");
+    // Tokenize input
+    std::vector<std::string> words;
+    std::string currentWord;
+
+    for (char c : input) {
+
+        unsigned char ch = static_cast<unsigned char>(c);
+
+        if (std::isalnum(ch) || ch >= 128) {
+            currentWord += c;
+        }
+        else if (std::ispunct(ch)) {
+
+            if (!currentWord.empty()) {
+                words.push_back(currentWord);
+                currentWord.clear();
+            }
+
+            words.push_back(std::string(1, c));
+        }
+        else if (std::isspace(ch)) {
+
+            if (!currentWord.empty()) {
+                words.push_back(currentWord);
+                currentWord.clear();
+            }
+        }
+    }
+
+    if (!currentWord.empty()) {
+        words.push_back(currentWord);
+    }
+
+    if (words.size() < 2) {
+        return "Please provide at least two words.";
+    }
+
+    // Convert words into token IDs
+    std::vector<int> idSentence;
+
+    for (const std::string& word : words) {
+
+        auto it = idLibrary.find(word);
+
+        if (it == idLibrary.end()) {
+            return "Unknown word: " + word;
+        }
+
+        idSentence.push_back(it->second);
+    }
+
+    // Generate response
+    std::string response = input;
+
+    int id_1 = idSentence[idSentence.size() - 2];
+    int id_2 = idSentence[idSentence.size() - 1];
+
+    const int MAX_GENERATION_LENGTH = 50;
+
+    for (int generation = 0;
+         generation < MAX_GENERATION_LENGTH;
+         generation++) {
+
+        // Get embeddings
+        auto vec1 = idVectors.find(id_1);
+        auto vec2 = idVectors.find(id_2);
+
+        if (vec1 == idVectors.end() || vec2 == idVectors.end()) {
+            break;
+        }
+
+        // Combine embeddings
+        std::vector<double> combinedInput;
+
+        combinedInput.insert(
+            combinedInput.end(),
+            vec1->second.begin(),
+            vec1->second.end()
+        );
+
+        combinedInput.insert(
+            combinedInput.end(),
+            vec2->second.begin(),
+            vec2->second.end()
+        );
+
+        // Forward propagation
+        std::vector<double> output = combinedInput;
+
+        for (size_t layer = 0; layer < weights.size(); layer++) {
+
+            std::vector<double> sums;
+
+            for (const Neuron& neuron : weights[layer]) {
+
+                double sum = neuron.bias;
+
+                for (size_t j = 0; j < neuron.weights.size(); j++) {
+
+                    sum += neuron.weights[j] * output[j];
+
+                }
+
+                sums.push_back(sum);
+            }
+
+            // Softmax on final layer
+            if (layer == weights.size() - 1) {
+
+                double maxValue = *std::max_element(
+                    sums.begin(),
+                    sums.end()
+                );
+
+                double total = 0.0;
+
+                for (double& value : sums) {
+                    value = std::exp(value - maxValue);
+                    total += value;
+                }
+
+                for (double& value : sums) {
+                    value /= total;
+                }
+
+            }
+            else {
+
+                // ReLU on hidden layers
+                for (double& value : sums) {
+                    value = std::max(0.0, value);
+                }
+
+            }
+
+            output = sums;
+        }
+
+        if (output.empty()) {
+            break;
+        }
+
+        // Find the token with the highest probability
+        int predictedID = static_cast<int>(
+            std::distance(
+                output.begin(),
+                std::max_element(output.begin(), output.end())
+            )
+        );
+
+        // Convert predicted ID back into a word
+        std::string predictedWord;
+        bool foundWord = false;
+
+        for (const auto& pair : idLibrary) {
+
+            if (pair.second == predictedID) {
+                predictedWord = pair.first;
+                foundWord = true;
+                break;
+            }
+
+        }
+
+        if (!foundWord) {
+            break;
+        }
+
+        // Append predicted word
+        if (std::ispunct(
+            static_cast<unsigned char>(predictedWord[0])
+        )) {
+            response += predictedWord;
+        }
+        else {
+            response += " " + predictedWord;
+        }
+
+        // Shift context forward
+        id_1 = id_2;
+        id_2 = predictedID;
+    }
+
+    return response;
+}
+
+int main() {
+    std::cout << std::filesystem::current_path().string();
+
+    std::fstream dataBase_write("C:/Users/aphtw/Desktop/MiniLocal/MiniLocal/dataBase.txt");
+
+    std::ifstream trainingData_read("C:/Users/aphtw/Desktop/MiniLocal/MiniLocal/trainingDataGTA.txt");
 
     std::string tempLine = "";
+
+    if(!trainingData_read.is_open()) {
+        std::cout << "no file found " << std::endl;
+        return -1;
+
+    }
+    if(!dataBase_write.is_open()) {
+        std::cout << "no file found: dataBaase";
+        return -1;
+    }
 
     // traverse through file
     // make nodes, word to id connnection, ids to vectors
@@ -359,7 +559,6 @@ int main() {
             for(int layer = 0; layer < deltas.size(); layer++) {
                 std::vector<double> temp;
                 for(Neuron n : weights[layer]) deltas[layer].push_back(0);
-
             }
 
             // delta: for each
@@ -435,8 +634,36 @@ int main() {
             
         }
     }
-    
+    int layerNum = 0 ; 
+    for(std::vector<Neuron> ns : weights) {
 
+        std::string neuronwrite = "layer " + std::to_string(layerNum) + ": ";
+        for(Neuron n : ns) {
+            neuronwrite += std::to_string( n.index) + " [";
+            for(double w : n.weights) {
+                neuronwrite += std::to_string(w) + " ";
+            }
+            neuronwrite += "b: " + std::to_string(n.bias) + "] ";
+        }
+        dataBase_write << neuronwrite + "\n";
+        layerNum++;
+    }
+    dataBase_write.close();
+
+
+
+    std::string input;
+    while(input != "quit") {
+        std::getline(std::cin, input);
+
+        if(input == "output") {
+            
+        }
+        else if(input == "quit") return 0;
+        else {
+            std::cout << GenerateResponse(input) << std::endl;
+        }
+    }
 
 }
 //asdasdasd

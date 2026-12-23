@@ -18,533 +18,427 @@
 #include <string>
 #include <cctype>
 
-class Node {
-    public: 
-        std::string word;
-        std::unordered_map<std::string, double> words_value;
+/*
+Your current system             	                        Trigram neural network
 
-        Node(std::string w) {
-            word = w;
+Stores word relationships in Node objects	                Learns numerical weights
+Uses rewards and punishments	                            Uses cross-entropy loss
+Selects words using learned values	                        Predicts a probability distribution
+Requires manually designed update rules	                    Learns weights through backpropagation
+
+
+*/
+
+// 1. Receive user input.
+// 2. Tokenize the input.
+// 3. Retrieve the last two word IDs.
+// 4. Pass them into the neural network.
+// 5. Calculate the output probabilities.
+// 6. Select the next word.
+// 7. Append that word to the response.
+// 8. Shift the context window.
+// 9. Repeat.
+
+class Node {
+    public:
+        int num1;
+        int num2;
+        int targetNum;
+
+        Node(int n1, int n2, int tN) {
+            num1 = n1;
+            num2 = n2;
+            targetNum = tN;
+        }
+};
+
+class Neuron {
+    public:
+        int index;
+        std::vector<double> weights;
+        double bias = 0;
+        double inputWeight;
+
+        Neuron(int i) {
+            index = i;
         }
 };
 
 
-// filesystem
-// std::string BASE_PATH = "c:/users/aphtw/";
- std::string BASE_PATH = "/home/aiden/";
-// std::string PROJECT_PATH = "c:/users/aphtw/desktop/testing/";
-std::string PROJECT_PATH = "/home/aiden/Reinforcement-Learning/";
 
-//database
-std::vector<Node> projectDataBase;
+std::unordered_map<std::string, int> idLibrary; 
+std::unordered_map<int, std::vector<double>> idVectors;
 
-//training data
-std::vector<std::string> trainingDataVector;
-std::vector<std::string> trainingDataWordsVector;
+std::vector<Node> nodes;
 
-//training 
+// all of the database sentences
+std::vector<std::string> dataBase_sentences;
 
+int RUNS = 100;
 
-//tuning
-int RUNS = 10000;
-int MOVES = 800;
+double ALPHA = 0.001;
+int VECTOR_SIZE = 4; // size of the 
 
-// exploration rate
-double epsilon = 1;
-double MIN_EPSILON = 0.1;
-
-// future reward value
-double GAMMA = 0.8;
-
-// how much new info override old
-float ALPHA = 0.1;
-
-double POS_INF = std::numeric_limits<double>::infinity();
+int INPUT_SIZE = VECTOR_SIZE * 2; // input size, traigram add up both inputs
 
 
-// gets node index based on word
-int NodeIndex(std::string word) {
-    for(int i = 0; i < projectDataBase.size(); i++) {
-        if(projectDataBase[i].word == word) {
+int LAYER_NEURONS[] = {64, 32 , 16, 100000}; // the number of nueron inside each of the layer
+
+int HIDDEN_LAYER_SIZE = sizeof(LAYER_NEURONS) / sizeof(LAYER_NEURONS[0]); // number of layers
+
+std::vector<std::vector<Neuron>> weights;
+
+
+int nodeIndex(int t_num1, int t_num2, int t_targetNum) {
+    int i = 0;
+    for(Node n : nodes) {
+        if(t_num1 == n.num1 && t_num2 == n.num2 && t_targetNum == n.targetNum)
             return i;
-        }
+        i++;
     }
     return -1;
 }
 
-Node StringNode(std::string word) {
-    for(int i = 0; i < projectDataBase.size(); i++) {
-        if(projectDataBase[i].word == word) {
-            return projectDataBase[i];
-        }
-    }
-    return Node("");
+double genNum() {
+    return  ((double)rand() / RAND_MAX) * 0.2 - 0.1;
 }
 
-// finds random word from training data
-std::string RandomWord() {
-    return trainingDataWordsVector[rand() % trainingDataWordsVector.size()];
+std::vector<double> softmax(std::vector<double> values) {
+    std::vector<double> result;
+
+    double maxValue = *std::max_element(values.begin(), values.end());
+    double total = 0;
+
+    for(double x : values) {
+        total += std::exp(x - maxValue);
+    }
+
+    for(double x : values) {
+        result.push_back(std::exp(x - maxValue) / total);
+    }
+
+    return result;
 }
-
-std::pair<std::string, double> NodeKeyValue(const Node& node, int targetIndex) {
-    int index = 0;
-    for(auto keyValue : node.words_value) {
-        if(index == targetIndex) {
-            return keyValue;
-        }
-        index++;
-    }
-    return std::pair<std::string, double>{"", 0.0};
-}
-
-std::tuple<std::string, double> MaxWordValue(const Node& node) {
-    std::string biggestWord = "";
-    double value = -POS_INF;
-    for(auto keyValue : node.words_value) {
-        if(keyValue.second > value) {
-            biggestWord = keyValue.first;
-            value = keyValue.second;
-        }
-    }
-    if(value  == -POS_INF) value = 0;
-    return {biggestWord, value};
-}
-
-std::string GenerateResponse(std::string input) {
-
-    std::vector<std::string> parts;
-    std::string response;
-
-    //split
-    std::stringstream ss(input);
-    std::string temp = "";
-    while(std::getline(ss, temp, ' ')) {
-        parts.push_back(temp);
-    }
-    std::string lastWord;    
-    if(parts.size() == 0) {
-        return "No Response";
-    }
-    else {
-        lastWord = parts[parts.size() -1];
-    }
-
-
-    if(NodeIndex(lastWord) == -1) {
-        return "No Response";
-    }
-
-    Node currentNode = projectDataBase[NodeIndex(lastWord)];
-    response += currentNode.word;
-    
-    for(int i = 0; i < 100; i++) {
-        if(currentNode.words_value.size() == 0) {
-            return response;
-        }
-        auto [bestWord, bestValue] = MaxWordValue(currentNode);
-        if(NodeIndex(bestWord) == -1) {
-            return response += " " + bestWord;
-        }
-        currentNode = projectDataBase[NodeIndex(bestWord)];
-        response += " " + currentNode.word;
-    }
-
-    return response;
-
-}
-
-
-
-// vector with states (words) and best options (number)
 
 int main() {
-    srand(time(0));
-    std::cout << "yo";
+    std::ofstream dataBase_write("dataBase");
 
-    std::cout << std::filesystem::current_path();
-    BASE_PATH = std::filesystem::current_path().string();
-    // std::ifstream dataBase_read(PROJECT_PATH + "dataBase.txt");
-    
-    std::fstream dataBase_read(BASE_PATH + "/dataBase.txt");
-    // std::ofstream dataBase_write(PROJECT_PATH + "dataBase.txt", std::ios::app);
+    std::ifstream trainingData_read("trainingDataGTA");
 
-    if(!dataBase_read.is_open()) {
-        std::cout << "no file found, creating new" << std::endl;
+    std::string tempLine = "";
+
+    // traverse through file
+    // make nodes, word to id connnection, ids to vectors
+    while(std::getline(trainingData_read, tempLine)) {
+        std::vector<int> ids;
+        // transerve inside line
+        std::string currentWord = "";
+        for(char letter : tempLine) {
+            if(letter == ' ') {
+
+                // if doesnt have currentword as id
+                if(idLibrary.count(currentWord) == 0) {
+                    idLibrary[currentWord] = idLibrary.size();
+
+                    idVectors[idLibrary.size() - 1] = {};
+                    for(int i = 0; i < VECTOR_SIZE; i++) {
+                        idVectors[idLibrary.size() - 1].push_back(genNum());
+                    }
+                }
+                ids.push_back(idLibrary[currentWord]);
+                currentWord = "";
+                continue;
+            }
+            // is punctuation
+            else if(std::ispunct(static_cast<unsigned char>(letter))) {
+                // the word
+                if(currentWord != "") {
+                    if(idLibrary.count(currentWord) == 0) {
+                        idLibrary[currentWord] = idLibrary.size();
+                        
+                        idVectors[idLibrary.size() - 1] = {};
+                        for(int i = 0; i < VECTOR_SIZE; i++) {
+                            idVectors[idLibrary.size() - 1].push_back(genNum());
+                        }
+                    }
+                    ids.push_back(idLibrary[currentWord]);
+                }
+                
+                // puncutation
+                std::string punctuation(1, letter);
+
+                if(idLibrary.count(punctuation) == 0) {
+                    int newID = idLibrary.size();
+                    idLibrary[punctuation] = newID;
+
+                    idVectors[newID] = {};
+                    for(int i = 0; i < VECTOR_SIZE; i++) {
+                        idVectors[newID].push_back(genNum());
+                    }
+                }
+
+                ids.push_back(idLibrary[punctuation]);
+                
+                ids.push_back(idLibrary[std::to_string(letter)]);
+                
+                currentWord = "";
+            }
+            // if regular letter
+            else {
+                currentWord += letter;
+            }
+        }
+        // last of the words
+        if(currentWord != "") {
+            if(idLibrary.count(currentWord) == 0) {
+                idLibrary[currentWord] = idLibrary.size();
+                
+                idVectors[idLibrary.size() - 1] = {};
+                    for(int i = 0; i < VECTOR_SIZE; i++) {
+                        idVectors[idLibrary.size() - 1].push_back(genNum());
+                    }
+            }
+            ids.push_back(idLibrary[currentWord]);
+        }
+
         
-        std::ofstream newFile(PROJECT_PATH + "dataBase.txt");
- 
-        newFile.close();
-        return -1;
+        // put as states
+        for(int i = 2; i < ids.size(); i++) {
+            int id_1 = ids[i-2];
+            int id_2 = ids[i-1];
+            int id_targetNum = ids[i];
+            // if node doesnt exists
+            if(nodeIndex(id_1, id_2, id_targetNum) == -1) {
+                nodes.push_back(Node(id_1, id_2, id_targetNum));
+            }
+        }
+
+        dataBase_sentences.push_back(tempLine);
+    } 
+    // =============================================
+    LAYER_NEURONS[HIDDEN_LAYER_SIZE - 1] = idVectors.size();
+
+    //===============================================
+    // asd: making neural network
+
+
+    int weightsNumber = INPUT_SIZE; // before layers
+    // asd: NEEDS FIX
+
+    // each layer
+    for(int i = 0; i < HIDDEN_LAYER_SIZE; i++) {
+        if(i != 0) {
+            weightsNumber = LAYER_NEURONS[i-1];
+        }
+        std::vector<Neuron> temp; // layer
+
+        // current neuron
+        for(int neuron = 0; neuron < LAYER_NEURONS[i]; neuron++) { // traversing current layer, using current # of layer neurons
+            Neuron neuron_c(neuron);
+
+            // giving neurons  the # of weights (the last layer)
+            for(int weight = 0; weight < weightsNumber; weight++) {
+                neuron_c.weights.push_back(genNum());
+            }
+
+            neuron_c.bias = genNum();
+            
+            temp.push_back(neuron_c);
+        }
+        // push to weights
+        weights.push_back(temp);
     }
 
-        // pulling from training data
-    // std::ifstream trainingData(PROJECT_PATH + "trainingData.txt");
-    
-    // compiling trainingdata to vectors ===============================================
+    //================================================
+    // asd: training
 
-    std::ifstream trainingData(BASE_PATH + "/trainingData.txt");
+    // training
+    for(int runIndex = 0; runIndex < RUNS; runIndex++) {
+        std::string sentence = dataBase_sentences[rand() % dataBase_sentences.size()];
 
-    
-    std::string trainingDataLine = "";
-    while(std::getline(trainingData, trainingDataLine)) {
-
-        int index = 0;
-        std::string currentBuild = "";
-        
-        std::string punctuation = "-,.:/()_;[]|`~!?\"'";
+        std::vector<std::string> words;
+        std::vector<int> idSentence;
         
 
-        while(index < trainingDataLine.length()) { 
-            char c = trainingDataLine[index];
+        std::string currentWord = "";
+        for(char letter : sentence) {
+            if(letter == ' ') 
+            {
+                words.push_back(currentWord);
+                idSentence.push_back(idLibrary[currentWord]);
 
-            if(std::isspace(static_cast<unsigned char>(c))) {
-                if(!currentBuild.empty()) {
-                    std::transform(currentBuild.begin(), currentBuild.end(), currentBuild.begin(), ::tolower);
-                    if(std::find(trainingDataWordsVector.begin(), trainingDataWordsVector.end(), currentBuild) == trainingDataWordsVector.end()) {
-                        trainingDataWordsVector.push_back(currentBuild);
-                    }
-                }
-                currentBuild="";
+                currentWord = "";
             }
-            else if(punctuation.find(trainingDataLine[index]) != std::string::npos) { // contains
-                
-                if(!currentBuild.empty()) {
-                    std::transform(currentBuild.begin(), currentBuild.end(), currentBuild.begin(), ::tolower);
+            else if(std::ispunct(static_cast<unsigned char>(letter))) {
+                if(currentWord != "") {
+                    words.push_back(currentWord);
+                    idSentence.push_back(idLibrary[currentWord]);
+                }
 
-                    if(std::find(trainingDataWordsVector.begin(), trainingDataWordsVector.end(), currentBuild) == trainingDataWordsVector.end()) {
-                        trainingDataWordsVector.push_back(currentBuild);
-                    }
-                }
-                currentBuild="";
-                
-                std::string punctuationToken(1, c);
-                if(std::find(trainingDataWordsVector.begin(), trainingDataWordsVector.end(), punctuationToken) == trainingDataWordsVector.end()) {
-                    trainingDataWordsVector.push_back(punctuationToken);
-                }
+                words.push_back(std::to_string(letter));
+                idSentence.push_back(idLibrary[std::to_string(letter)]);
+
+                currentWord = "";
+
             }
             else {
-                currentBuild += trainingDataLine[index];
+                currentWord += letter;
             }
-            index++;
+            
+        }
+        if(currentWord != "") {
+            words.push_back(currentWord);
+            idSentence.push_back(idLibrary[currentWord]);
         }
 
-        std::transform(currentBuild.begin(), currentBuild.end(), currentBuild.begin(), ::tolower);
-        if (!currentBuild.empty()) {
-            if (std::find(trainingDataWordsVector.begin(), trainingDataWordsVector.end(), currentBuild) == trainingDataWordsVector.end()) {
-                    trainingDataWordsVector.push_back(currentBuild);
-            }
-        }
         
-        // prints line in 
-        std::transform(trainingDataLine.begin(), trainingDataLine.end(), trainingDataLine.begin(), ::tolower);
+        // starting traversal
+        for(size_t currentWordIndex = 0; currentWordIndex + 2 < idSentence.size(); currentWordIndex++) {
+            int id_1 = idSentence[currentWordIndex]; // current word
+            int id_2 = idSentence[currentWordIndex+1]; // next word
+            int id_t = idSentence[currentWordIndex+2]; // the target
 
-        // std::erase_if(trainingDataLine, [](unsigned char c) {
-        //     return std::ispunct(c);
-        // });
-        trainingDataVector.push_back(trainingDataLine);
-    }
+            std::vector<double>* vector_1 = &idVectors[id_1];
+            std::vector<double>* vector_2 = &idVectors[id_2];
 
 
-    if(trainingDataVector.empty() || trainingDataWordsVector.empty()) {
-        std::cout << "Training data is empty!" << std::endl;
-        return 1;
-    }
+            std::vector<double> combinedInput;
+            combinedInput.insert(combinedInput.end(), vector_1->begin(), vector_1->end());
+            combinedInput.insert(combinedInput.end(), vector_2->begin(), vector_2->end());
+            //std::vector<double> vector_t = idVectors[id_t];
 
-    //=========================================================
-    
-    // reading and inserting to projectDataBase =======================
-    
-    // std::string dataBaseLine;
-    // std::string part;
+            std::vector<double> output = combinedInput; // input for neural network
 
-    // int lineIndex = 0;
+            std::vector<std::vector<double>> layerOutputs;
+            layerOutputs.push_back(output);
+            
+            
+            // run through nurual network
+            //================================
 
-    // // splits to each line
-    // while( std::getline(dataBase_read, dataBaseLine)) {
+            // traversing through layers
+            for(int layer = 0; layer < HIDDEN_LAYER_SIZE; layer++) {
+                std::vector<double> sums; 
 
-    //     std::cout << dataBaseLine; // outputs whole line
-
-    //     std::stringstream cut(dataBaseLine);
-    //     std::vector<std::string> parts;
-    //     int insideLineIndex = 0;
-    //     // cuts to individual nodes
-    //     while (std::getline(cut, part, ' ')) {
-    //         if (part.empty()) continue;
-    //         // 
-    //         if(insideLineIndex == 0) {
-    //             Node newNode(part);
-    //             // psuhing to the database
-    //             projectDataBase.push_back(newNode);
-    //         }
-    //         else {
-    //             if(part.find('_') == std::string::npos) {
-    //                 insideLineIndex++;
-    //                  continue;
-    //             }
-    //             std::string firstString = part.substr(0, part.find('_'));
-
-    //             double secondDouble = std::stod(part.substr(part.find('_') + 1));
-    //             // database lineIndex 
-    //             projectDataBase[lineIndex].words_value[firstString] = secondDouble;
-    //         }
-    //         insideLineIndex++;
-    //     }
-    //     lineIndex++;
-    // }
-
-    // training ====================================
-
-    for(int runs = 0; runs < RUNS; runs++){
-        std::string sentence = trainingDataVector[rand() % trainingDataVector.size()];
-
-        std::vector<std::string> partsSentence;
-        int sentenceIndex = 0;
-
-        // temp
-        
-        std::stringstream cut(sentence);
-        std::string temp = "";
-
-                
-        // while(std::getline(cut, temp, ' ')) {
-        //     //
-        //     // if(std::find(projectDataBase.begin(), projectDataBase.end(), ) == projectDataBase.end()) {
-        //     if(NodeIndex(temp) == -1) {
-        //         Node tempNode(temp);
-        //         projectDataBase.push_back(tempNode);
-        //     }
-        //     // cuts up the sentence
-        //     partsSentence.push_back(temp);
-        // }
-        // if(partsSentence.empty(
-        // )) {
-        //     continue;
-        // }
-
-        std::string punctuation = ",.:/()_;[]|`~!?\"'";
-        std::string currentBuild = "";
-        int index = 0;
-
-        while(index < sentence.length()) { 
-            char c = sentence[index];
-
-            if(std::isspace(static_cast<unsigned char>(c))) {
-                if(!currentBuild.empty()) {
-                    std::transform(currentBuild.begin(), currentBuild.end(), currentBuild.begin(), ::tolower);
-                    if(NodeIndex(currentBuild) == -1) {
-                        projectDataBase.push_back(currentBuild);
+                // neuron takes each weight (traversing the neurons)
+                for(Neuron& neuron : weights[layer]) {
+                    double sum = neuron.bias;
+                    for(int neuronWeight_index = 0 ; neuronWeight_index < neuron.weights.size(); neuronWeight_index++) {
+                        neuron.inputWeight = output[neuronWeight_index];
+                        sum += neuron.weights[neuronWeight_index] * output[neuronWeight_index];
                     }
-                    partsSentence.push_back(currentBuild);
+                    sums.push_back(sum);
                 }
-                currentBuild="";
-            }
-            else if(punctuation.find(sentence[index]) != std::string::npos) { // contains
+                // softmax
+                if(layer == HIDDEN_LAYER_SIZE - 1) {
+                    sums = softmax(sums);
+                }
                 
-                if(!currentBuild.empty()) {
-                    std::transform(currentBuild.begin(), currentBuild.end(), currentBuild.begin(), ::tolower);
-
-                    if(NodeIndex(currentBuild) == -1) {
-                        projectDataBase.push_back(currentBuild);
-                    }
-                    partsSentence.push_back(currentBuild);
-                }
-                currentBuild="";
-                
-                std::string punctuationToken(1, c);
-                if(NodeIndex(punctuationToken) == -1) {
-                    projectDataBase.push_back(Node(punctuationToken));
-                }
-                partsSentence.push_back(punctuationToken);
-            }
-            else {
-                currentBuild += sentence[index];
-            }
-            index++;
-        }
-
-        if(!currentBuild.empty()) {
-            std::transform(currentBuild.begin(), currentBuild.end(),
-                currentBuild.begin(), [](unsigned char c) {
-                    return std::tolower(c);
-                });
-
-            if(NodeIndex(currentBuild) == -1) {
-                projectDataBase.push_back(Node(currentBuild));
-            }
-
-            partsSentence.push_back(currentBuild);
-        }
-
-        if(partsSentence.empty()) continue;
-        // for(std::string part : partsSentence) {
-        //     Node currentstuff = projectDataBase[NodeIndex(part)];
-        //     std::cout << currentstuff.word << " [";
-        //     for(auto as : currentstuff.words_value) {
-        //         std::cout << as.first << " " << as.second << " ";
-        //     }
-        //     std::cout << "] ";
-        // }
-        // std::cout << std::endl;
-
-        // the curretnword on
-        std::string currentWord = partsSentence[sentenceIndex];
-
-        
-
-        for(int i = 0; i < MOVES; i++) {
-
-            //word pointer and dummy
-            Node* wordptr = nullptr;
-
-            Node idk(currentWord);
-
-            if(NodeIndex(currentWord) == -1) {
-                projectDataBase.push_back(idk);
-                wordptr = &projectDataBase[NodeIndex(currentWord)];
-            }
-            else {
-                wordptr = &projectDataBase[NodeIndex(currentWord)];
-            }
-
-
-            std::string potentialWord = "";
-            // epsilon & action
-            //
-            if(wordptr->words_value.size() > 0) {
-                if((double)rand() / RAND_MAX < epsilon) {
-                    // use random 
-                    // random word
-                    //wordptr->words_value[rand() % wordptr->words_value.size()]; 
-                    potentialWord = NodeKeyValue(*wordptr, rand() % wordptr->words_value.size()).first;
-                }
+                    // RELU, make negatives zero
                 else {
-                    // highest number
-                    auto [a, b] = MaxWordValue(*wordptr);
-                    potentialWord = a;
-                }
-            }
-
-            else {
-                // cannot be the same word
-                //TODO
-                std::string randomWord;
-                do{randomWord = RandomWord();} while(randomWord== potentialWord);
-
-                if(sentenceIndex + 1 < partsSentence.size()) {
                     
+                    for(int i = 0; i < sums.size(); i ++) {
+                        if(sums[i] < 0)
+                            sums[i] = 0;
+                    }
                 }
+                output = sums;
+                layerOutputs.push_back(output);
+            }
+
+
+            // cross-entropy
+            double loss = -std::log(output[id_t]);
+
+            // backpropgation
+            //=============================
+
+            
+            std::vector<std::vector<double>> deltas(HIDDEN_LAYER_SIZE);
+
+            for(int layer = 0; layer < deltas.size(); layer++) {
+                std::vector<double> temp;
+                for(Neuron n : weights[layer]) deltas[layer].push_back(0);
+
+            }
+
+            // delta: for each
+            // calcuate delta first
+
+            //delta calcuates weight's loss so gradients can use.
+            // both output and hidden
+
+            for(size_t i = 0; i  < output.size(); i++) {
+                double target = (i == id_t) ? 1.0 : 0.0;
+                deltas[HIDDEN_LAYER_SIZE - 1][i] = output[i] - target;
+            }
+
+            for(int layer = HIDDEN_LAYER_SIZE - 2; layer >= 0; layer--) {
+                for(int neuronIndex = 0; neuronIndex < weights[layer].size(); neuronIndex++) {
+                    
+                    double sumError = 0; // last layer's weight * delta sum
+                    // layer + 1 = last layer
+                    for(int nextNeuron = 0; nextNeuron < weights[layer + 1].size(); nextNeuron++) {                        
+
+                        sumError += weights[layer + 1][nextNeuron].weights[neuronIndex]
+                                * deltas[layer + 1][nextNeuron];
+                    }
+
+                    // if 1
+                    double reluDerivative = layerOutputs[layer + 1][neuronIndex] > 0 ? 1 : 0;
+                    // current layer's neuron
+                    deltas[layer][neuronIndex] = sumError * reluDerivative;
+                }
+            }
+
+            std::vector<double> inputGradients(INPUT_SIZE, 0.0);
+
+            for(int neuron = 0; neuron < weights[0].size(); neuron++) {
+                for(int j = 0; j < INPUT_SIZE; j++) {
+                    inputGradients[j] += weights[0][neuron].weights[j] * deltas[0][neuron];
+                }
+            }
+
+            // do this again but change weights
+
+            // traversing through layers
+            for(int layer = HIDDEN_LAYER_SIZE - 1; layer >= 0; layer--) {
                 
-                wordptr->words_value[randomWord] = 0;
                 
-                potentialWord = randomWord;
+                // traversing through layer (neurons)
+                for(int neuronIndex = 0; neuronIndex < weights[layer].size(); neuronIndex++) {
+
+                    // traversing through neuron (weights)
+                    for(int weightIndex = 0; weightIndex < weights[layer][neuronIndex].weights.size(); weightIndex++) {
+                    
+                        //okay i admit these few lines are ai==============
+                        // gradient = layeroutput's weight * 
+                        double gradient = layerOutputs[layer][weightIndex] * deltas[layer][neuronIndex];
+
+                        weights[layer][neuronIndex].weights[weightIndex] -= ALPHA * gradient;
+
+                        //==========================
+                    }
+
+                    // updating bais after going through weights
+                    weights[layer][neuronIndex].bias -= ALPHA * deltas[layer][neuronIndex];
+                }
+            }            
+            
+            // finally updating
+
+            for(int j = 0; j  < VECTOR_SIZE; j++) {
+                idVectors[id_1][j] -= ALPHA * inputGradients[j];
+                // skipping to secnond vector gradient
+                idVectors[id_2][j] -= ALPHA * inputGradients[j+VECTOR_SIZE];
             }
             
-            double reward = 0;
-
-
-            // if at end
-            if(sentenceIndex + 1 >= partsSentence.size()) {
-                //reward = 1;
-            }
-            // if potential word = 
-            else if(potentialWord != partsSentence[sentenceIndex + 1]) {
-                reward -= 0.25;
-                //experimental
-                wordptr->words_value[partsSentence[sentenceIndex + 1]] = 0.4;
-            }
-            else if(potentialWord == partsSentence[sentenceIndex + 1]) {
-                reward += 1;
-            }
-
-            // advances to the next word
-
-            Node* nextWordptr = nullptr;
-            if(sentenceIndex +1 < partsSentence.size())
-            nextWordptr = &projectDataBase[NodeIndex(partsSentence[sentenceIndex +1])];
-
-            // aidens
-
-            // nextWordptr = &projectDataBase[NodeIndex(partsSentence[sentenceIndex])];
-            // if(sentenceIndex + 1 >= partsSentence.size() && NodeIndex(partsSentence[sentenceIndex +1]) != -1) {
-            // }
-            
-                
-            // if not at end
-            if(sentenceIndex + 1 < partsSentence.size()) {
-
-
-                auto [bestNextWord, bestNextValue] = MaxWordValue(*nextWordptr);
-                auto [bestWord, bestValue] = MaxWordValue(*wordptr);
-                //double nextValue = projectDataBase[NodeIndex(wordptr->word)].words_value[bestWord];
-                
-                double oldValue = wordptr->words_value[potentialWord];
-    
-                wordptr->words_value[potentialWord] = oldValue + ALPHA * (reward + GAMMA * bestNextValue - oldValue);
-                
-
-            }
-            // if made it
-            else {
-
-                auto [bestWord, bestValue] = MaxWordValue(*wordptr);
-                
-                double oldValue = wordptr->words_value[potentialWord];
-                //double nextValue = projectDataBase[NodeIndex(wordptr->word)].words_value[bestWord];
-                wordptr->words_value[potentialWord] = oldValue + ALPHA * (reward - 0);
-                break;
-            }
-            // // nextNode
-            sentenceIndex++;
-            currentWord = partsSentence[sentenceIndex];
-
-            // decreases exploration rate
-            epsilon = std::max(MIN_EPSILON, epsilon * 0.99998);
-            std::cout << epsilon << std::endl;
         }
-    }
-
-    std::string input;
-    std::cout << "Finished";
-
-    // std::ofstream dataBase_write(PROJECT_PATH + "dataBase.txt");
-    std::ofstream dataBase_write(BASE_PATH + "/dataBase.txt");
-    if(!dataBase_write.is_open()) {
-        std::cout << "Cannot open...";
-        return -1;
     }
     
-    // export words==========================
-    for(Node node : projectDataBase) {
-        std::string currentLine = node.word + " ";
-        for(auto keyValue : node.words_value) {
-            currentLine += keyValue.first + "_" + std::to_string(keyValue.second) + " ";
-        }
-        dataBase_write << currentLine + "\n";
-    }
 
-    dataBase_write.close();
 
-    //===================================
-
-    while(input != "quit") {
-        std::getline(std::cin, input);
-
-        if(input == "output") {
-            for(Node node : projectDataBase) {
-                // word
-                std::cout << node.word << " ";
-
-                // connected word and value
-                for(auto keyValue : node.words_value) {
-                    std::cout << keyValue.first << " " << keyValue.second;
-                }
-                std::cout << std::endl;
-            }
-        }
-        else if(input == "quit") return 0;
-        else {
-            std::cout << GenerateResponse(input) << std::endl;
-        }
-        
-    }
 }
+//asdasdasd
+//asdasdasd
+//asdasdasd

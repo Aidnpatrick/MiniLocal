@@ -76,12 +76,14 @@ std::vector<std::string> dataBase_sentences;
 int RUNS = 100;
 
 double ALPHA = 0.005;
-int VECTOR_SIZE = 8; // size of the 
+int VECTOR_SIZE = 32; // size of the 
 
 int INPUT_SIZE = VECTOR_SIZE * 2; // input size, traigram add up both inputs
 
 
 int LAYER_NEURONS[] = {64, 32 , 16, 100000}; // the number of nueron inside each of the layer
+
+//64, 256, 256, 256, 128, 64, 32 , 16, 100000
 
 int HIDDEN_LAYER_SIZE = sizeof(LAYER_NEURONS) / sizeof(LAYER_NEURONS[0]); // number of layers
 
@@ -150,12 +152,12 @@ void ProccessFile(std::string file) {
                     //     idVectors[idLibrary.size() - 1].push_back(genNum());
                     // }
                     int newID = idLibrary.size();
-idLibrary[currentWord] = newID;
+                    idLibrary[currentWord] = newID;
 
-idVectors[newID] = {};
-for(int i = 0; i < VECTOR_SIZE; i++) {
-    idVectors[newID].push_back(genNum());
-}
+                    idVectors[newID] = {};
+                    for(int i = 0; i < VECTOR_SIZE; i++) {
+                        idVectors[newID].push_back(genNum());
+                    }
                 }
                 ids.push_back(idLibrary[currentWord]);
                 currentWord = "";
@@ -316,7 +318,6 @@ std::string GenerateResponse(std::string input) {
 
     // Generate response
     std::string response = input;
-
     int id_1 = idSentence[idSentence.size() - 2];
     int id_2 = idSentence[idSentence.size() - 1];
 
@@ -449,11 +450,17 @@ int main() {
 
 
 
-    std::ifstream dataBase_read("C:/Users/aphtw/Desktop/MiniLocal/MiniLocal/dataBase.csv");
+    // std::ifstream dataBase_read("C:/Users/aphtw/Desktop/MiniLocal/MiniLocal/dataBase.csv");
 
-    std::ifstream trainingData_read("C:/Users/aphtw/Desktop/MiniLocal/MiniLocal/trainingDataGTA.txt");
+    // std::ifstream trainingData_read("C:/Users/aphtw/Desktop/MiniLocal/MiniLocal/trainingDataGTA.txt");
 
-    std::ifstream vectors_read("C:/Users/aphtw/Desktop/MiniLocal/MiniLocal/vectors.csv");
+    // std::ifstream vectors_read("C:/Users/aphtw/Desktop/MiniLocal/MiniLocal/vectors.csv");
+    std::string BASE_PATH = std::filesystem::current_path().string();
+    std::ifstream dataBase_read(BASE_PATH + "/dataBase.csv");
+
+    std::ifstream trainingData_read(BASE_PATH + "/trainingDataGTA.txt");
+
+    std::ifstream vectors_read(BASE_PATH + "/vectors.csv");
 
     std::string tempLine = "";
 
@@ -473,6 +480,10 @@ int main() {
 
         ProccessFile("C:/Users/aphtw/Desktop/MiniLocal/MiniLocal/trainingDataHistory.txt");
     }
+
+    std::cout << "idLibrary: " << idLibrary.size() << std::endl;
+    std::cout << "idVectors: " << idVectors.size() << std::endl;
+    std::cout << "database setences: " << dataBase_sentences.size() << std::endl;
 
     //=====================================
     std::cout << "How many RUNS?" << std::endl;
@@ -764,7 +775,8 @@ int main() {
             std::cout << std::to_string(loss) << std::endl;
         }
     }
-        std::ofstream dataBase_write("C:/Users/aphtw/Desktop/MiniLocal/MiniLocal/dataBase.csv");
+        // std::ofstream dataBase_write("C:/Users/aphtw/Desktop/MiniLocal/MiniLocal/dataBase.csv");
+        std::ofstream dataBase_write(BASE_PATH + "/dataBase.csv");
 
     if(!dataBase_write.is_open()) {
         std::cout << "no file found: dataBaase";
@@ -787,7 +799,9 @@ int main() {
     dataBase_write.close();
 
 
-    std::ofstream vectors_write("C:/Users/aphtw/Desktop/MiniLocal/MiniLocal/vectors.csv");
+    // std::ofstream vectors_write("C:/Users/aphtw/Desktop/MiniLocal/MiniLocal/vectors.csv");
+
+    std::ofstream vectors_write(BASE_PATH + "/vectors.csv");
     
     for (const std::pair<const int, std::vector<double>>& keyValue : idVectors) {
         vectors_write << keyValue.first;;

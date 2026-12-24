@@ -57,7 +57,6 @@ class Neuron {
         int index;
         std::vector<double> weights;
         double bias = 0;
-        double inputWeight;
 
         Neuron(int i) {
             index = i;
@@ -69,15 +68,15 @@ class Neuron {
 std::unordered_map<std::string, int> idLibrary; 
 std::unordered_map<int, std::vector<double>> idVectors;
 
-std::vector<Node> nodes;
+// std::vector<Node> nodes;
 
 // all of the database sentences
 std::vector<std::string> dataBase_sentences;
 
 int RUNS = 100;
 
-double ALPHA = 0.001;
-int VECTOR_SIZE = 4; // size of the 
+double ALPHA = 0.005;
+int VECTOR_SIZE = 8; // size of the 
 
 int INPUT_SIZE = VECTOR_SIZE * 2; // input size, traigram add up both inputs
 
@@ -89,15 +88,15 @@ int HIDDEN_LAYER_SIZE = sizeof(LAYER_NEURONS) / sizeof(LAYER_NEURONS[0]); // num
 std::vector<std::vector<Neuron>> weights;
 
 
-int nodeIndex(int t_num1, int t_num2, int t_targetNum) {
-    int i = 0;
-    for(Node n : nodes) {
-        if(t_num1 == n.num1 && t_num2 == n.num2 && t_targetNum == n.targetNum)
-            return i;
-        i++;
-    }
-    return -1;
-}
+// int nodeIndex(int t_num1, int t_num2, int t_targetNum) {
+//     int i = 0;
+//     for(Node n : nodes) {
+//         if(t_num1 == n.num1 && t_num2 == n.num2 && t_targetNum == n.targetNum)
+//             return i;
+//         i++;
+//     }
+//     return -1;
+// }
 
 double genNum() {
     return  ((double)rand() / RAND_MAX) * 0.2 - 0.1;
@@ -118,6 +117,149 @@ std::vector<double> softmax(std::vector<double> values) {
     }
 
     return result;
+}
+
+bool isTenth(double num) {
+    double scaled = num / RUNS;
+    double nearest = std::round(scaled * 10.0) / 10.0;
+
+    return std::abs(scaled - nearest) < 1e-9 &&
+           scaled >= 0.1 && scaled <= 1.0;
+}
+
+
+void ProccessFile(std::string file) {
+    std::ifstream trainingData_read(file);
+    std::string tempLine;
+    // traverse through file
+    // make nodes, word to id connnection, ids to vectors
+    int lineNum = 0;
+    while(std::getline(trainingData_read, tempLine)) {
+        std::vector<int> ids;
+        // transerve inside line
+        std::string currentWord = "";
+        for(char letter : tempLine) {
+            if(letter == ' ') {
+
+                // if doesnt have currentword as id
+                if(idLibrary.count(currentWord) == 0) {
+                    // idLibrary[currentWord] = idLibrary.size();
+
+                    // idVectors[idLibrary.size() - 1] = {};
+                    // for(int i = 0; i < VECTOR_SIZE; i++) {
+                    //     idVectors[idLibrary.size() - 1].push_back(genNum());
+                    // }
+                    int newID = idLibrary.size();
+idLibrary[currentWord] = newID;
+
+idVectors[newID] = {};
+for(int i = 0; i < VECTOR_SIZE; i++) {
+    idVectors[newID].push_back(genNum());
+}
+                }
+                ids.push_back(idLibrary[currentWord]);
+                currentWord = "";
+                continue;
+            }
+            // is punctuation
+            else if(std::ispunct(static_cast<unsigned char>(letter))) {
+                // the word
+                if(currentWord != "") {
+                    if(idLibrary.count(currentWord) == 0) {
+                        // idLibrary[currentWord] = idLibrary.size();
+                        
+                        // idVectors[idLibrary.size() - 1] = {};
+                        // for(int i = 0; i < VECTOR_SIZE; i++) {
+                        //     idVectors[idLibrary.size() - 1].push_back(genNum());
+                        // }
+                        int newID = idLibrary.size();
+                        idLibrary[currentWord] = newID;
+
+                        idVectors[newID] = {};
+                        for(int i = 0; i < VECTOR_SIZE; i++) {
+                            idVectors[newID].push_back(genNum());
+                        }
+                    }
+                    ids.push_back(idLibrary[currentWord]);
+                }
+                
+                // puncutation
+                std::string punctuation(1, letter);
+
+                if(idLibrary.count(punctuation) == 0) {
+                    int newID = idLibrary.size();
+                    idLibrary[punctuation] = newID;
+
+                    idVectors[newID] = {};
+                    for(int i = 0; i < VECTOR_SIZE; i++) {
+                        idVectors[newID].push_back(genNum());
+                    }
+                }
+
+                ids.push_back(idLibrary[punctuation]);
+                
+                //ids.push_back(idLibrary[std::to_string(letter)]);
+                
+                currentWord = "";
+            }
+            // if regular letter
+            else {
+                currentWord += letter;
+            }
+        }
+        // last of the words
+        if(currentWord != "") {
+            if(idLibrary.count(currentWord) == 0) {
+                    int newID = idLibrary.size(); // new id (map size) 
+                    idLibrary[currentWord] = newID; //assign current word as id
+
+                    idVectors[newID] = {};
+                    for(int i = 0; i < VECTOR_SIZE; i++) {
+                        idVectors[newID].push_back(genNum());
+                    }
+            }
+            ids.push_back(idLibrary[currentWord]);
+        }
+
+        
+        // // put as states
+        // for(int i = 2; i < ids.size(); i++) {
+        //     int id_1 = ids[i-2];
+        //     int id_2 = ids[i-1];
+        //     int id_targetNum = ids[i];
+        //     // if node doesnt exists
+        //     if(nodeIndex(id_1, id_2, id_targetNum) == -1) {
+        //         nodes.push_back(Node(id_1, id_2, id_targetNum));
+        //     }
+        // }
+
+        dataBase_sentences.push_back(tempLine);
+
+        lineNum++;
+        if(lineNum % 10000 == 0) {
+            std::cout << lineNum << ".p" << std::endl;
+        }
+    } 
+    std::cout << "finished " << file << std::endl;
+}
+
+int sampleToken(const std::vector<double>& probabilities) {
+
+    double randomValue =
+        (double)rand() / RAND_MAX;
+
+    double cumulative = 0.0;
+
+    for(size_t i = 0; i < probabilities.size(); i++) {
+
+        cumulative += probabilities[i];
+
+        if(randomValue <= cumulative) {
+            return i;
+        }
+    }
+
+    return probabilities.size() - 1;
 }
 
 std::string GenerateResponse(std::string input) {
@@ -169,7 +311,6 @@ std::string GenerateResponse(std::string input) {
         if (it == idLibrary.end()) {
             return "Unknown word: " + word;
         }
-
         idSentence.push_back(it->second);
     }
 
@@ -265,12 +406,7 @@ std::string GenerateResponse(std::string input) {
         }
 
         // Find the token with the highest probability
-        int predictedID = static_cast<int>(
-            std::distance(
-                output.begin(),
-                std::max_element(output.begin(), output.end())
-            )
-        );
+        int predictedID = sampleToken(output);
 
         // Convert predicted ID back into a word
         std::string predictedWord;
@@ -311,9 +447,13 @@ std::string GenerateResponse(std::string input) {
 int main() {
     std::cout << std::filesystem::current_path().string();
 
-    std::fstream dataBase_write("C:/Users/aphtw/Desktop/MiniLocal/MiniLocal/dataBase.txt");
+
+
+    std::ifstream dataBase_read("C:/Users/aphtw/Desktop/MiniLocal/MiniLocal/dataBase.csv");
 
     std::ifstream trainingData_read("C:/Users/aphtw/Desktop/MiniLocal/MiniLocal/trainingDataGTA.txt");
+
+    std::ifstream vectors_read("C:/Users/aphtw/Desktop/MiniLocal/MiniLocal/vectors.csv");
 
     std::string tempLine = "";
 
@@ -322,108 +462,34 @@ int main() {
         return -1;
 
     }
-    if(!dataBase_write.is_open()) {
-        std::cout << "no file found: dataBaase";
-        return -1;
+
+
+    //=====================================
+    int procces = -1;
+    std::cout << "Proccess File? (0,1)" << std::endl;
+    std::cin >> procces;
+    if(procces == 1) {
+        ProccessFile("C:/Users/aphtw/Desktop/MiniLocal/MiniLocal/trainingDataGTA.txt");
+
+        ProccessFile("C:/Users/aphtw/Desktop/MiniLocal/MiniLocal/trainingDataHistory.txt");
     }
 
-    // traverse through file
-    // make nodes, word to id connnection, ids to vectors
-    while(std::getline(trainingData_read, tempLine)) {
-        std::vector<int> ids;
-        // transerve inside line
-        std::string currentWord = "";
-        for(char letter : tempLine) {
-            if(letter == ' ') {
+    //=====================================
+    std::cout << "How many RUNS?" << std::endl;
+    std::cin >> RUNS;
 
-                // if doesnt have currentword as id
-                if(idLibrary.count(currentWord) == 0) {
-                    idLibrary[currentWord] = idLibrary.size();
 
-                    idVectors[idLibrary.size() - 1] = {};
-                    for(int i = 0; i < VECTOR_SIZE; i++) {
-                        idVectors[idLibrary.size() - 1].push_back(genNum());
-                    }
-                }
-                ids.push_back(idLibrary[currentWord]);
-                currentWord = "";
-                continue;
-            }
-            // is punctuation
-            else if(std::ispunct(static_cast<unsigned char>(letter))) {
-                // the word
-                if(currentWord != "") {
-                    if(idLibrary.count(currentWord) == 0) {
-                        idLibrary[currentWord] = idLibrary.size();
-                        
-                        idVectors[idLibrary.size() - 1] = {};
-                        for(int i = 0; i < VECTOR_SIZE; i++) {
-                            idVectors[idLibrary.size() - 1].push_back(genNum());
-                        }
-                    }
-                    ids.push_back(idLibrary[currentWord]);
-                }
-                
-                // puncutation
-                std::string punctuation(1, letter);
+    //====================================
 
-                if(idLibrary.count(punctuation) == 0) {
-                    int newID = idLibrary.size();
-                    idLibrary[punctuation] = newID;
 
-                    idVectors[newID] = {};
-                    for(int i = 0; i < VECTOR_SIZE; i++) {
-                        idVectors[newID].push_back(genNum());
-                    }
-                }
-
-                ids.push_back(idLibrary[punctuation]);
-                
-                ids.push_back(idLibrary[std::to_string(letter)]);
-                
-                currentWord = "";
-            }
-            // if regular letter
-            else {
-                currentWord += letter;
-            }
-        }
-        // last of the words
-        if(currentWord != "") {
-            if(idLibrary.count(currentWord) == 0) {
-                idLibrary[currentWord] = idLibrary.size();
-                
-                idVectors[idLibrary.size() - 1] = {};
-                    for(int i = 0; i < VECTOR_SIZE; i++) {
-                        idVectors[idLibrary.size() - 1].push_back(genNum());
-                    }
-            }
-            ids.push_back(idLibrary[currentWord]);
-        }
-
-        
-        // put as states
-        for(int i = 2; i < ids.size(); i++) {
-            int id_1 = ids[i-2];
-            int id_2 = ids[i-1];
-            int id_targetNum = ids[i];
-            // if node doesnt exists
-            if(nodeIndex(id_1, id_2, id_targetNum) == -1) {
-                nodes.push_back(Node(id_1, id_2, id_targetNum));
-            }
-        }
-
-        dataBase_sentences.push_back(tempLine);
-    } 
     // =============================================
     LAYER_NEURONS[HIDDEN_LAYER_SIZE - 1] = idVectors.size();
 
     //===============================================
     // asd: making neural network
-
+    std::cout << "Building Neural Network" << std::endl;
 
     int weightsNumber = INPUT_SIZE; // before layers
-    // asd: NEEDS FIX
 
     // each layer
     for(int i = 0; i < HIDDEN_LAYER_SIZE; i++) {
@@ -448,10 +514,63 @@ int main() {
         // push to weights
         weights.push_back(temp);
     }
+    //==============================================
+
+    int use = -1;
+    std::cout << "Use database.txt at beginning? (0, 1)" << std::endl;
+    std::cin >> use;
+    if(use == 1) {
+        std::cout << "proccessing database.txt" << std::endl;
+
+        tempLine = "";
+        while(std::getline(dataBase_read, tempLine)) {
+            std::stringstream ss(tempLine);
+            std::string tempChar;
+            std::vector<std::string> parts;
+            while(std::getline(ss, tempChar, ',')) {
+                parts.push_back(tempChar);
+            }
+
+            
+            int layer = std::stoi(parts[0]);
+            int neuron = std::stoi(parts[1]);
+
+            if(layer < 0 || layer >= weights.size()) continue;
+            if(neuron < 0 || neuron >= weights[layer].size()) continue;
+
+
+            for(int i = 2; i < parts.size() - 1; i++) {
+                weights[layer][neuron].weights[i - 2] = std::stod(parts[i]);
+            }
+            weights[layer][neuron].bias = std::stod(parts.back());
+        }
+
+
+        while(std::getline(vectors_read, tempLine)) {
+            std::stringstream ss(tempLine);
+            std::string tempChar;
+            std::vector<std::string> parts;
+            while(std::getline(ss, tempChar, ',')) {
+                parts.push_back(tempChar);    
+            }
+            
+            std::vector<double> weights;
+            for(int i = 1; i < parts.size(); i++) {
+                weights.push_back(std::stod(parts[i]));
+            }
+
+            idVectors[std::stoi(parts[0])] = weights; 
+        }
+
+        std::cout << "training" << std::endl;
+    }
 
     //================================================
     // asd: training
 
+    double loss = 0;
+    double totalLoss = 0;
+    int totalExamples = 0;
     // training
     for(int runIndex = 0; runIndex < RUNS; runIndex++) {
         std::string sentence = dataBase_sentences[rand() % dataBase_sentences.size()];
@@ -474,9 +593,10 @@ int main() {
                     words.push_back(currentWord);
                     idSentence.push_back(idLibrary[currentWord]);
                 }
+                std::string punctuation(1, letter);
 
-                words.push_back(std::to_string(letter));
-                idSentence.push_back(idLibrary[std::to_string(letter)]);
+                words.push_back(punctuation);
+                idSentence.push_back(idLibrary.at(punctuation));
 
                 currentWord = "";
 
@@ -498,13 +618,13 @@ int main() {
             int id_2 = idSentence[currentWordIndex+1]; // next word
             int id_t = idSentence[currentWordIndex+2]; // the target
 
-            std::vector<double>* vector_1 = &idVectors[id_1];
-            std::vector<double>* vector_2 = &idVectors[id_2];
+            std::vector<double> vector_1 = idVectors[id_1];
+            std::vector<double> vector_2 = idVectors[id_2];
 
 
             std::vector<double> combinedInput;
-            combinedInput.insert(combinedInput.end(), vector_1->begin(), vector_1->end());
-            combinedInput.insert(combinedInput.end(), vector_2->begin(), vector_2->end());
+            combinedInput.insert(combinedInput.end(), vector_1.begin(), vector_1.end());
+            combinedInput.insert(combinedInput.end(), vector_2.begin(), vector_2.end());
             //std::vector<double> vector_t = idVectors[id_t];
 
             std::vector<double> output = combinedInput; // input for neural network
@@ -524,7 +644,6 @@ int main() {
                 for(Neuron& neuron : weights[layer]) {
                     double sum = neuron.bias;
                     for(int neuronWeight_index = 0 ; neuronWeight_index < neuron.weights.size(); neuronWeight_index++) {
-                        neuron.inputWeight = output[neuronWeight_index];
                         sum += neuron.weights[neuronWeight_index] * output[neuronWeight_index];
                     }
                     sums.push_back(sum);
@@ -548,7 +667,10 @@ int main() {
 
 
             // cross-entropy
-            double loss = -std::log(output[id_t]);
+            double loss = -std::log(std::max(output[id_t], 1e-15));
+
+            totalLoss += loss;
+            totalExamples++;
 
             // backpropgation
             //=============================
@@ -567,6 +689,7 @@ int main() {
             //delta calcuates weight's loss so gradients can use.
             // both output and hidden
 
+
             for(size_t i = 0; i  < output.size(); i++) {
                 double target = (i == id_t) ? 1.0 : 0.0;
                 deltas[HIDDEN_LAYER_SIZE - 1][i] = output[i] - target;
@@ -579,6 +702,7 @@ int main() {
                     // layer + 1 = last layer
                     for(int nextNeuron = 0; nextNeuron < weights[layer + 1].size(); nextNeuron++) {                        
 
+                        
                         sumError += weights[layer + 1][nextNeuron].weights[neuronIndex]
                                 * deltas[layer + 1][nextNeuron];
                     }
@@ -590,6 +714,7 @@ int main() {
                 }
             }
 
+            // how much each input contributed to loss
             std::vector<double> inputGradients(INPUT_SIZE, 0.0);
 
             for(int neuron = 0; neuron < weights[0].size(); neuron++) {
@@ -601,6 +726,7 @@ int main() {
             // do this again but change weights
 
             // traversing through layers
+            // updating weights
             for(int layer = HIDDEN_LAYER_SIZE - 1; layer >= 0; layer--) {
                 
                 
@@ -633,24 +759,49 @@ int main() {
             }
             
         }
-    }
-    int layerNum = 0 ; 
-    for(std::vector<Neuron> ns : weights) {
-
-        std::string neuronwrite = "layer " + std::to_string(layerNum) + ": ";
-        for(Neuron n : ns) {
-            neuronwrite += std::to_string( n.index) + " [";
-            for(double w : n.weights) {
-                neuronwrite += std::to_string(w) + " ";
-            }
-            neuronwrite += "b: " + std::to_string(n.bias) + "] ";
+        if(isTenth(runIndex)) {
+            std::cout << static_cast<double>(runIndex) / RUNS << std::endl;
+            std::cout << std::to_string(loss) << std::endl;
         }
-        dataBase_write << neuronwrite + "\n";
+    }
+        std::ofstream dataBase_write("C:/Users/aphtw/Desktop/MiniLocal/MiniLocal/dataBase.csv");
+
+    if(!dataBase_write.is_open()) {
+        std::cout << "no file found: dataBaase";
+        return -1;
+    }
+
+    // writing
+    int layerNum = 0 ; 
+    for(const std::vector<Neuron>& ns : weights) {
+
+        for( const Neuron& n : ns) {
+            dataBase_write << std::to_string(layerNum) + "," + std::to_string( n.index) + ",";
+            for(double w : n.weights) {
+                dataBase_write <<  std::to_string(w) + ",";
+            }
+            dataBase_write << std::to_string(n.bias) + ",\n";
+        }
         layerNum++;
     }
     dataBase_write.close();
 
 
+    std::ofstream vectors_write("C:/Users/aphtw/Desktop/MiniLocal/MiniLocal/vectors.csv");
+    
+    for (const std::pair<const int, std::vector<double>>& keyValue : idVectors) {
+        vectors_write << keyValue.first;;
+
+        for (double weight : keyValue.second) {
+            vectors_write <<  "," << weight;
+        }
+
+        vectors_write << "\n";
+    }
+
+    std::cout << "finished, average loss: " << (totalLoss / totalExamples ) << std::endl;
+
+    
 
     std::string input;
     while(input != "quit") {

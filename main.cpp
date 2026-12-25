@@ -73,7 +73,7 @@ std::unordered_map<int, std::vector<double>> idVectors;
 // all of the database sentences
 std::vector<std::string> dataBase_sentences;
 
-int RUNS = 100;
+int RUNS = 0;
 
 double ALPHA = 0.005;
 int VECTOR_SIZE = 32; // size of the 
@@ -134,6 +134,7 @@ int ProccessFile(std::string file) {
     std::ifstream trainingData_read(file);
     if(!trainingData_read.is_open()) {
         std::cout << "cannot proccess " << file << std::endl;
+        std::cout << "Doesnt exist" << std::endl;
         return -1;
     }
     std::string tempLine;
@@ -246,7 +247,7 @@ int ProccessFile(std::string file) {
             std::cout << lineNum << ".p" << std::endl;
         }
     } 
-    std::cout << "finished " << file << std::endl;
+    std::cout << "Finished: " << file << std::endl;
     return 1;
 }
 
@@ -305,7 +306,7 @@ std::string GenerateResponse(std::string input) {
     }
 
     if (words.size() < 2) {
-        return "Please provide at least two words.";
+        return "Please provide at least two words. 'quit' to close the program.";
     }
 
     // Convert words into token IDs
@@ -452,7 +453,7 @@ std::string GenerateResponse(std::string input) {
 
 int main() {
     std::cout << std::filesystem::current_path().string();
-
+    std::cout << "\nClaude's Goldfish" << std::endl;
 
 
     // std::ifstream dataBase_read("C:/Users/aphtw/Desktop/MiniLocal/MiniLocal/dataBase.csv");
@@ -472,18 +473,12 @@ int main() {
     if(!trainingData_read.is_open()) {
         std::cout << "no file found " << std::endl;
         return -1;
-
     }
 
 
     //=====================================
-    int procces = -1;
-    std::cout << "Proccess File? (0,1)" << std::endl;
-    std::cin >> procces;
-    if(procces == 1) {
-        if(ProccessFile(BASE_PATH + "/trainingDataGTA.txt") == -1) return -1;
-        if(ProccessFile(BASE_PATH + "/trainingDataHistory.txt") == -1) return -1;
-    }
+    if(ProccessFile(BASE_PATH + "/trainingDataGTA.txt") == -1) return -1;
+    if(ProccessFile(BASE_PATH + "/trainingDataHistory.txt") == -1) return -1;
 
     std::cout << "idLibrary: " << idLibrary.size() << std::endl;
     std::cout << "idVectors: " << idVectors.size() << std::endl;
@@ -776,7 +771,7 @@ int main() {
         }
         if(isTenth(runIndex)) {
             std::cout << static_cast<double>(runIndex) / RUNS << std::endl;
-            std::cout << std::to_string(loss) << std::endl;
+            //std::cout << std::to_string(loss) << std::endl;
         }
     }
         // std::ofstream dataBase_write("C:/Users/aphtw/Desktop/MiniLocal/MiniLocal/dataBase.csv");

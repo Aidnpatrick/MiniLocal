@@ -6,16 +6,31 @@ Didn't use AI for writing
 
 This is a very small LLM made with C++ that uses vectors and the triagram method to learn.
 
+**IMPORTANT things to know when running the code:**
+- 10 RUNS - ~3 Seconds of Training
+- 100 RUNS - ~30 Seconds of Training 
+
 ## Specs:
 
 - Only 4 Hidden Layers currently (Testing things right now)
 - 32 weights inside a vector
+
+
+## How to use:
+
+- **1:** Open VSCode and have a remote repo
+- **2:** Search the name of this repo
+- **3:** Install C++. Variious ways to do it because of operating system.
+- **4:** Run the code.
+
+
 
 ## Key words before reading:
 
 - **ALPHA:** Controls how fast the AI learns
 - **neural network:** an algorithm that recieves input and uses it's hidden layers to produce an output.
 - **Epoch:** A singular round of going through the neural network
+
 
 ---
 

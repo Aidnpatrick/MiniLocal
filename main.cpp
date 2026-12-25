@@ -502,7 +502,10 @@ int main() {
     if(missingFile) {
         std::cout << "Missing model files have been created." << std::endl;
         std::cout << "Please run the program again." << std::endl;
-        return -1;
+        std::cout << "Enter anything to exit : ";
+        int okbet;
+        std::cin >> okbet;
+        return -1; 
     }
 
 

@@ -81,7 +81,7 @@ int VECTOR_SIZE = 32; // size of the
 int INPUT_SIZE = VECTOR_SIZE * 2; // input size, traigram add up both inputs
 
 
-int LAYER_NEURONS[] = {64, 32 , 16, 100000}; // the number of nueron inside each of the layer
+int LAYER_NEURONS[] = {64, 256, 256, 128, 32, 16, 100000}; // the number of nueron inside each of the layer
 
 //64, 256, 256, 256, 128, 64, 32 , 16, 100000
 
@@ -121,12 +121,12 @@ std::vector<double> softmax(std::vector<double> values) {
     return result;
 }
 
-bool isTenth(double num) {
+bool isHundredth(double num) {
     double scaled = num / RUNS;
-    double nearest = std::round(scaled * 10.0) / 10.0;
+    double nearest = std::round(scaled * 100.0) / 100.0;
 
     return std::abs(scaled - nearest) < 1e-9 &&
-           scaled >= 0.1 && scaled <= 1.0;
+           scaled >= 0.01 && scaled <= 1.0;
 }
 
 
@@ -453,32 +453,99 @@ std::string GenerateResponse(std::string input) {
 
 int main() {
     std::cout << std::filesystem::current_path().string();
-    std::cout << "\nClaude's Goldfish" << std::endl;
+    std::cout << R"(
+   ________                __    _          ______      __    _______      __  
+  / ____/ /___ ___  ______/ /__ ( )_____   / ____/___  / /___/ / __(_)____/ /_ 
+ / /   / / __ `/ / / / __  / _ \|// ___/  / / __/ __ \/ / __  / /_/ / ___/ __ \
+/ /___/ / /_/ / /_/ / /_/ /  __/ (__  )  / /_/ / /_/ / / /_/ / __/ (__  ) / / /
+\____/_/\__,_/\__,_/\__,_/\___/ /____/   \____/\____/_/\__,_/_/ /_/____/_/ /_/ 
+                                                                               
+    )";
 
 
-    // std::ifstream dataBase_read("C:/Users/aphtw/Desktop/MiniLocal/MiniLocal/dataBase.csv");
 
-    // std::ifstream trainingData_read("C:/Users/aphtw/Desktop/MiniLocal/MiniLocal/trainingDataGTA.txt");
-
-    // std::ifstream vectors_read("C:/Users/aphtw/Desktop/MiniLocal/MiniLocal/vectors.csv");
     std::string BASE_PATH = std::filesystem::current_path().string();
+
     std::ifstream dataBase_read(BASE_PATH + "/dataBase.csv");
-
-    std::ifstream trainingData_read(BASE_PATH + "/trainingDataGTA.txt");
-
     std::ifstream vectors_read(BASE_PATH + "/vectors.csv");
 
-    std::string tempLine = "";
+    bool missingFile = false;
 
-    if(!trainingData_read.is_open()) {
-        std::cout << "no file found " << std::endl;
+    if(!dataBase_read.is_open()) {
+        std::cout << "Cannot find " << BASE_PATH + "/dataBase.csv" << std::endl;
+        std::cout << "Creating new dataBase.csv..." << std::endl;
+
+        std::ofstream dataBase_create(BASE_PATH + "/dataBase.csv");
+
+        if(!dataBase_create.is_open()) {
+            std::cout << "Failed to create dataBase.csv." << std::endl;
+            return -1;
+        }
+
+        missingFile = true;
+    }
+
+    if(!vectors_read.is_open()) {
+        std::cout << "Cannot find " << BASE_PATH + "/vectors.csv" << std::endl;
+        std::cout << "Creating new vectors.csv..." << std::endl;
+
+        std::ofstream vectors_create(BASE_PATH + "/vectors.csv");
+
+        if(!vectors_create.is_open()) {
+            std::cout << "Failed to create vectors.csv." << std::endl;
+            return -1;
+        }
+
+        missingFile = true;
+    }
+
+    if(missingFile) {
+        std::cout << "Missing model files have been created." << std::endl;
+        std::cout << "Please run the program again." << std::endl;
         return -1;
     }
 
 
+    std::string tempLine = "";
+
+    // if(!trainingData_read.is_open()) {
+    //     std::cout << "no file found " << std::endl;
+    //     return -1;
+    // }
+    std::cout << std::filesystem::current_path().string();
+
+    std::cout << "Input your training data file's full path here. It has to be a .txt file (enter 'default' to use project's own training data)" << std::endl;
+    std::cout << "NOTE: Do not enter default if you are not running this program via remote repository!" << std::endl;
+    std::cout << "NOTE 2: If you are planning to proccess the vector and neural network database during training, do not modify, overwrite, or delete any existing training data between training sessions. You may only expand the dataset by adding new training data files or appending new data to existing files. All previously collected training data must be preserved." << std::endl;
+    std::cout <<"Example training data: trainingData.txt" << std::endl;
+    std::cout << "Enter here : " << std::endl;
+    
+
+    std::vector<std::string> trainingDatas;
+    std::string input_trainingData = "";
+    while(true) {
+        std::cin >> input_trainingData;
+        if(input_trainingData == "start") {
+            break;
+        }
+        if(input_trainingData == "default") {
+            trainingDatas.clear();
+            break;
+        }
+        trainingDatas.push_back(input_trainingData);
+        std::cout << "Imported " << input_trainingData << ", " << std::endl; 
+        std::cout << "Enter 'start' if you are ready or enter another file name here:" << std::endl; 
+    }
     //=====================================
-    if(ProccessFile(BASE_PATH + "/trainingDataGTA.txt") == -1) return -1;
-    if(ProccessFile(BASE_PATH + "/trainingDataHistory.txt") == -1) return -1;
+    for(std::string i : trainingDatas) {
+        if(ProccessFile(i) == -1) continue; 
+    }
+    
+
+    if(input_trainingData == "default")  {
+        if(ProccessFile(BASE_PATH + "/trainingDataGTA.txt") == -1) return -1;
+        if(ProccessFile(BASE_PATH + "/trainingDataHistory.txt") == -1) return -1;
+    }
 
     std::cout << "idLibrary: " << idLibrary.size() << std::endl;
     std::cout << "idVectors: " << idVectors.size() << std::endl;
@@ -769,8 +836,8 @@ int main() {
             }
             
         }
-        if(isTenth(runIndex)) {
-            std::cout << static_cast<double>(runIndex) / RUNS << std::endl;
+        if(isHundredth(runIndex)) {
+            std::cout << ((static_cast<double>(runIndex) / RUNS)*100) << "%" << std::endl;
             //std::cout << std::to_string(loss) << std::endl;
         }
     }
@@ -813,7 +880,15 @@ int main() {
         vectors_write << "\n";
     }
 
-    std::cout << "finished, average loss: " << (totalLoss / totalExamples ) << std::endl;
+    std::cout << "Finished Training, Average Loss: " << (totalLoss / totalExamples ) << std::endl;
+    std::cout << R"(
+    
+                   O  o
+          _\_   o
+>('>   \\/  o\ .
+       //\___=
+          ''
+    )";
 
     
 

@@ -17,7 +17,7 @@
 #include <ctime>
 #include <string>
 #include <cctype>
-
+#include <iomanip>
 /*
 Your current system             	                        Trigram neural network
 
@@ -776,6 +776,7 @@ int main() {
     }
         // std::ofstream dataBase_write("C:/Users/aphtw/Desktop/MiniLocal/MiniLocal/dataBase.csv");
         std::ofstream dataBase_write(BASE_PATH + "/dataBase.csv");
+        dataBase_write << std::setprecision(17);
 
     if(!dataBase_write.is_open()) {
         std::cout << "no file found: dataBaase";

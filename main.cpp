@@ -130,8 +130,12 @@ bool isTenth(double num) {
 }
 
 
-void ProccessFile(std::string file) {
+int ProccessFile(std::string file) {
     std::ifstream trainingData_read(file);
+    if(!trainingData_read.is_open()) {
+        std::cout << "cannot proccess " << file << std::endl;
+        return -1;
+    }
     std::string tempLine;
     // traverse through file
     // make nodes, word to id connnection, ids to vectors
@@ -243,6 +247,7 @@ void ProccessFile(std::string file) {
         }
     } 
     std::cout << "finished " << file << std::endl;
+    return 1;
 }
 
 int sampleToken(const std::vector<double>& probabilities) {
@@ -476,9 +481,8 @@ int main() {
     std::cout << "Proccess File? (0,1)" << std::endl;
     std::cin >> procces;
     if(procces == 1) {
-        ProccessFile("C:/Users/aphtw/Desktop/MiniLocal/MiniLocal/trainingDataGTA.txt");
-
-        ProccessFile("C:/Users/aphtw/Desktop/MiniLocal/MiniLocal/trainingDataHistory.txt");
+        if(ProccessFile(BASE_PATH + "/trainingDataGTA.txt") == -1) return -1;
+        if(ProccessFile(BASE_PATH + "/trainingDataHistory.txt") == -1) return -1;
     }
 
     std::cout << "idLibrary: " << idLibrary.size() << std::endl;

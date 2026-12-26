@@ -466,6 +466,8 @@ int main() {
 
     std::string BASE_PATH = std::filesystem::current_path().string();
 
+    
+
     std::ifstream dataBase_read(BASE_PATH + "/dataBase.csv");
     std::ifstream vectors_read(BASE_PATH + "/vectors.csv");
 
@@ -517,6 +519,8 @@ int main() {
     // }
     std::cout << std::filesystem::current_path().string() << std::endl;
 
+        std::cout << "This is merely for experimental purposes and for people and mess around. I am not trying to replicate and mimic the big Claude. Though you can try to give it large training data and an extensive run time and see if you could.\n" << std::endl;
+        
     std::cout << "Input your training data file's full path here. It has to be a .txt file (enter 'default' to use project's own training data)" << std::endl;
     std::cout << "NOTE: Do not enter 'default' if you are not running this program via remote repository!" << std::endl;
     std::cout << "NOTE 2: If you are planning to proccess the vector and neural network database during training, do not modify, overwrite, or delete any existing training data between training sessions. You may only expand the dataset by adding new training data files or appending new data to existing files. All previously collected training data must be preserved." << std::endl;

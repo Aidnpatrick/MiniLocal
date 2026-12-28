@@ -27,13 +27,12 @@ This is a very small LLM made with C++ that uses vectors and the triagram method
 
 
 **Executable File (Windows) method**
-- **1.** Go to the google doc inside the repo's description
+- **1.** Go to this release: https://github.com/Aidnpatrick/MiniLocal/releases/tag/v1.0
 - **2.** Download it
-- **3.** Make a new folder and put the .exe inside
-- **3.** Run the file
+- **4.** Unzip it
+- **3.** Run the file inside folder 
 
 **Executable File (Linux) method**
-
 - **1.** Go to google doc inside repo's description
 - **2.** Download it
 - **3.** Make a new folder and put the downloaded file inside

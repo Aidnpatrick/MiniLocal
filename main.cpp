@@ -131,12 +131,17 @@ bool isHundredth(double num) {
 
 
 int ProccessFile(std::string file) {
+    std::cout << file << std::endl;
+
     std::ifstream trainingData_read(file);
     if(!trainingData_read.is_open()) {
         std::cout << "cannot proccess " << file << std::endl;
-        std::cout << "Doesnt exist" << std::endl;
+        std::cout << "Please edit the file name or remove it from the trainingData.txt file" << std::endl;
+        std::string input;
+        std::cin >> input;
         return -1;
     }
+
     std::string tempLine;
     // traverse through file
     // make nodes, word to id connnection, ids to vectors
@@ -157,7 +162,7 @@ int ProccessFile(std::string file) {
                     //     idVectors[idLibrary.size() - 1].push_back(genNum());
                     // }
                     int newID = idLibrary.size();
-                    idLibrary[currentWord] = newID;
+                    idLibrary[currentWord] = newID;                    
 
                     idVectors[newID] = {};
                     for(int i = 0; i < VECTOR_SIZE; i++) {
@@ -451,6 +456,13 @@ std::string GenerateResponse(std::string input) {
     return response;
 }
 
+
+// Input your training data file's full path here. It has to be a .txt file (enter 'default' to use project's own training data)  
+// NOTE: Do not enter 'default' if you are not running this program via remote repository!  
+// NOTE 2: If you are planning to proccess the vector and neural network database during training, do not modify, overwrite, or delete any existing training data between training sessions. You may only expand the dataset by adding new training data files or appending new data to existing files. All previously collected training data must be preserved.  
+// Please refer to the example training data.  
+
+
 int main() {
     std::cout << std::filesystem::current_path().string();
     std::cout << R"(
@@ -462,14 +474,12 @@ int main() {
                                                                                
     )";
 
-
-
     std::string BASE_PATH = std::filesystem::current_path().string();
-
-    
 
     std::ifstream dataBase_read(BASE_PATH + "/dataBase.csv");
     std::ifstream vectors_read(BASE_PATH + "/vectors.csv");
+    std::ifstream vocabs_read(BASE_PATH + "/vocabs.csv");
+    std::ifstream trainingData_read(BASE_PATH + "/trainingData.txt");
 
     bool missingFile = false;
 
@@ -501,6 +511,24 @@ int main() {
         missingFile = true;
     }
 
+    // if(!vocabs_read.is_open()) {
+    //     std::cout << "Cannot find " << BASE_PATH + "/vocabs.csv" << std::endl;
+    //     std::cout << "Creating new vocabs.csv..." << std::endl;
+    //     std::ofstream vocabs_create(BASE_PATH + "/vocabs.csv");
+
+    //     if(!vocabs_create.is_open()) {
+    //         return -1;
+    //     }
+    //     missingFile = true;
+    // }
+
+    if(!trainingData_read.is_open()) {
+        std::cout << "Cannot find " << BASE_PATH + "/trainingData.txt" << std::endl;
+        std::cout << "Creating new trainingData.txt..." << std::endl;
+        std::ofstream trainingData_read(BASE_PATH + "/trainingData.txt");
+        missingFile = true;
+    }
+
     if(missingFile) {
         std::cout << "Missing model files have been created." << std::endl;
         std::cout << "Please run the program again." << std::endl;
@@ -512,51 +540,66 @@ int main() {
 
 
     std::string tempLine = "";
-
-    // if(!trainingData_read.is_open()) {
-    //     std::cout << "no file found " << std::endl;
-    //     return -1;
-    // }
     std::cout << std::filesystem::current_path().string() << std::endl;
 
-        std::cout << "This is merely for experimental purposes and for people and mess around. I am not trying to replicate and mimic the big Claude. Though you can try to give it large training data and an extensive run time and see if you could.\n" << std::endl;
-        
-    std::cout << "Input your training data file's full path here. It has to be a .txt file (enter 'default' to use project's own training data)" << std::endl;
-    std::cout << "NOTE: Do not enter 'default' if you are not running this program via remote repository!" << std::endl;
-    std::cout << "NOTE 2: If you are planning to proccess the vector and neural network database during training, do not modify, overwrite, or delete any existing training data between training sessions. You may only expand the dataset by adding new training data files or appending new data to existing files. All previously collected training data must be preserved." << std::endl;
-    std::cout <<"Example training data: trainingData.txt" << std::endl;
-    std::cout << "Enter here : " << std::endl;
+    std::cout << "This is merely for experimental purposes and for people and mess around. I am not trying to replicate and mimic the big Claude. Though you can try to give it large training data and an extensive run time and see if you could.\n" << std::endl;
+    
+    std::cout << "If you have not edited the trainingData.txt, please put in datasets there." << std::endl;
+    std::cout << "Please refer to the example training data file inside the repo.\n" << std::endl;
+
+    std::cout << "You can also the use the default datasets if you are running this program via remote repo." << std::endl;
+
+    std::cout << "Enter: " << std::endl;
+    std::cout << "'start' - begin configurations (already have own datasets)" << std::endl;
+    std::cout << "'default' - use default dataset (only for remote repo)" << std::endl;
+    std::cout << "other - quit" << std::endl;
+    std::string input_trainingData;
+    std::cin >> input_trainingData;
     
 
-    std::vector<std::string> trainingDatas;
-    std::string input_trainingData = "";
-    while(true) {
-        std::cin >> input_trainingData;
-        if(input_trainingData == "start") {
-            break;
-        }
-        if(input_trainingData == "default") {
-            trainingDatas.clear();
-            break;
-        }
-        trainingDatas.push_back(input_trainingData);
-        std::cout << "Imported " << input_trainingData << ", " << std::endl; 
-        std::cout << "Enter 'start' if you are ready or enter another file name here:" << std::endl; 
-    }
     //=====================================
-    for(std::string i : trainingDatas) {
-        if(ProccessFile(i) == -1) continue; 
-    }
-    
+    //proccess vocab file
+    // std::string temp_vocab;
+    // int id_index = 0;
+    // while(std::getline(vocabs_read, temp_vocab)) {
+    //     std::stringstream temp_line(temp_vocab);
+    //     int id;
+    //     std::string word;
+    //     temp_line >> id >> word;
+    //     idLibrary[word] = id;
+        
+    //     std::vector<double> as;
+    //     for(int i = 0; i < VECTOR_SIZE; i++) {
+    //         as.push_back(genNum());
+    //     }
 
-    if(input_trainingData == "default")  {
+    //     idVectors[id] = as;
+
+    //     id_index++;
+    // }
+
+    if(input_trainingData == "start") {
+        std::string temp_trainingData;
+        std::vector<std::string> trainingDatas; 
+        while(std::getline(trainingData_read, temp_trainingData)) {
+            trainingDatas.push_back(temp_trainingData);
+        }
+
+        //=====================================
+        for(std::string i : trainingDatas) {
+            if(ProccessFile(i) == -1)  {
+                return -1;
+            }
+        }
+    }
+    else if(input_trainingData == "default")  {
         if(ProccessFile(BASE_PATH + "/trainingDataGTA.txt") == -1) return -1;
         if(ProccessFile(BASE_PATH + "/trainingDataHistory.txt") == -1) return -1;
     }
-
-    std::cout << "idLibrary: " << idLibrary.size() << std::endl;
-    std::cout << "idVectors: " << idVectors.size() << std::endl;
-    std::cout << "database setences: " << dataBase_sentences.size() << std::endl;
+    else {
+        std::cout << "Shutting down..." << std::endl;
+        return -1;
+    }
 
     //=====================================
     std::cout << "How many RUNS?" << std::endl;
@@ -600,9 +643,11 @@ int main() {
     }
     //==============================================
 
+
     int use = -1;
     std::cout << "Use database.txt at beginning? (0, 1)" << std::endl;
     std::cin >> use;
+                    
     if(use == 1) {
         std::cout << "proccessing database.txt" << std::endl;
 
@@ -629,7 +674,7 @@ int main() {
             weights[layer][neuron].bias = std::stod(parts.back());
         }
 
-
+        // proccessing vectors file
         while(std::getline(vectors_read, tempLine)) {
             std::stringstream ss(tempLine);
             std::string tempChar;
@@ -643,11 +688,17 @@ int main() {
                 weights.push_back(std::stod(parts[i]));
             }
 
-            idVectors[std::stoi(parts[0])] = weights; 
+            if(idVectors.find(std::stoi(parts[0])) == idVectors.end()) {
+                idVectors[std::stoi(parts[0])] = weights; 
+            }
         }
-
-        std::cout << "training" << std::endl;
     }
+
+    std::cout << "\nidLibrary: " << idLibrary.size() << std::endl;
+    std::cout << "idVectors: " << idVectors.size() << std::endl;
+    std::cout << "database setences: " << dataBase_sentences.size() << std::endl;
+
+    std::cout << "\nStarting Training...\n" << std::endl;
 
     //================================================
     // asd: training
@@ -849,7 +900,7 @@ int main() {
         }
     }
         // std::ofstream dataBase_write("C:/Users/aphtw/Desktop/MiniLocal/MiniLocal/dataBase.csv");
-        std::ofstream dataBase_write(BASE_PATH + "/dataBase.csv");
+    std::ofstream dataBase_write(BASE_PATH + "/dataBase.csv");
         dataBase_write << std::setprecision(17);
 
     if(!dataBase_write.is_open()) {
@@ -860,7 +911,6 @@ int main() {
     // writing
     int layerNum = 0 ; 
     for(const std::vector<Neuron>& ns : weights) {
-
         for( const Neuron& n : ns) {
             dataBase_write << std::to_string(layerNum) + "," + std::to_string( n.index) + ",";
             for(double w : n.weights) {
@@ -883,9 +933,25 @@ int main() {
         for (double weight : keyValue.second) {
             vectors_write <<  "," << weight;
         }
-
         vectors_write << "\n";
     }
+    vectors_write.close();
+
+    std::ofstream vocabs_write(BASE_PATH + "/vocabs.csv");
+    std::vector<std::pair<int, std::string>> idLibrary_vector;
+    for(const std::pair<const std::string, int>& keyValue : idLibrary) {
+        idLibrary_vector.push_back(std::pair(keyValue.second, keyValue.first));
+    }
+
+
+    std::sort(idLibrary_vector.begin(), idLibrary_vector.end());
+
+
+    for(const std::pair<int , std::string>& keyValue : idLibrary_vector) {
+        vocabs_write << keyValue.first << " " <<  keyValue.second << "\n";
+    }
+    vocabs_write.close();
+
 
     std::cout << "Finished Training, Average Loss: " << (totalLoss / totalExamples ) << std::endl;
     std::cout << R"(

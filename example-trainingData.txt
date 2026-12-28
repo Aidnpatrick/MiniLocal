@@ -1,0 +1,3 @@
+C:\Users\aphtw\Desktop\MiniLocal\MiniLocal\trainingDataGTA.txt
+C:\Users\aphtw\Desktop\MiniLocal\MiniLocal\trainingDataHistory.txt
+C:\Users\aphtw\Desktop\trainingData.txt

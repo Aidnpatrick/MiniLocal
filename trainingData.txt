@@ -1,0 +1,4 @@
+// Input your training data file's full path here. It has to be a .txt file (enter 'default' to use project's own training data)  
+// NOTE: Do not enter 'default' if you are not running this program via remote repository!  
+// NOTE 2: If you are planning to proccess the vector and neural network database during training, do not modify, overwrite, or delete any existing training data between training sessions. You may only expand the dataset by adding new training data files or appending new data to existing files. All previously collected training data must be preserved.  
+// Please refer to the example training data. 

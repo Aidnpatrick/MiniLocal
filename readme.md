@@ -22,17 +22,20 @@ This is a very small LLM made with C++ that uses vectors and the triagram method
 
 **Executable File (Windows) method**
 
+- 
 - **1.** Go to the google doc inside the repo's description
 - **2.** Download it
+- **3.** Make a new folder and put the .exe inside
 - **3.** Run the file
 
 **Executable File (Linux) method**
 
 - **1.** Go to google doc inside repo's description
 - **2.** Download it
-- **3.** Open a terminal and go to the folder where the file is
-- **4.** Insert this command: ```chmod +x program``` 
-- **5.** Then run this command: ```./program```
+- **3.** Make a new folder and put the downloaded file inside
+- **4.** Open a terminal and go to the folder where the file is
+- **5.** Insert this command: ```chmod +x program``` 
+- **6.** Then run this command: ```./program```
 
 **Remote Repository method (For Pros)**
 - **1:** Open VSCode and have a remote repo

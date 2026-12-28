@@ -22,8 +22,8 @@ This is a very small LLM made with C++ that uses vectors and the triagram method
 ## How to use:
 
 **DOCS CONTAINING EXECUTABLES:**
-Windows: https://drive.google.com/file/d/1m86Yzu0U3TfryqVADSWZh90Dmb8S6ZLb/view?usp=sharing
-Linux: https://drive.google.com/file/d/1yyPi2UkIrW-e7r_LnzAPyPCr7SH1Cdme/view?usp=sharing
+- Windows: https://drive.google.com/file/d/1m86Yzu0U3TfryqVADSWZh90Dmb8S6ZLb/view?usp=sharing
+- Linux: https://drive.google.com/file/d/1yyPi2UkIrW-e7r_LnzAPyPCr7SH1Cdme/view?usp=sharing
 
 
 **Executable File (Windows) method**

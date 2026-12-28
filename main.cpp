@@ -6,15 +6,10 @@
 #include <sstream>
 #include <vector>
 #include <tuple>
-#include <map>
 #include <algorithm>
 #include <random>
-#include <curl/curl.h>
-#include <functional>
 #include <cmath>
 #include <unordered_map>
-#include <limits>
-#include <ctime>
 #include <string>
 #include <cctype>
 #include <iomanip>
@@ -692,6 +687,8 @@ int main() {
                 idVectors[std::stoi(parts[0])] = weights; 
             }
         }
+
+        
     }
 
     std::cout << "\nidLibrary: " << idLibrary.size() << std::endl;
